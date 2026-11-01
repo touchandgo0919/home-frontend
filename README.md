@@ -10,22 +10,15 @@ Build the static site:
 npm run build
 ```
 
-Production is served from `/srv/home-frontend/current` on Oracle AMD-2.
-Upload a new versioned release under `/srv/home-frontend/releases/` and switch
-the `current` symlink atomically. The legacy Aliyun relay also carries a static
-copy for clients whose DNS cache still points to its former address.
-
-The optional Cloudflare frontend Worker remains a fallback:
+Production is served only from `/srv/home-frontend/current` on Oracle AMD-2.
+From the root repository, build, upload a versioned release and switch the
+`current` symlink atomically with:
 
 ```bash
-HOME_API_BASE_URL=https://home-api.zhaoyouning.com npm run deploy
+./scripts/deploy-frontend.sh
 ```
 
-On custom domains, the API address is derived from the frontend hostname:
-`home.example.com` uses `home-api.example.com`. This keeps requests on the
-domain's accessible entrypoint. For local development or preview hostnames,
-set `HOME_API_BASE_URL` to the AMD-2 API hostname.
-
-The frontend Worker serves static assets from `dist` and returns `/config.js`
-using the same hostname rule. `HOME_API_BASE_URL` is the fallback for local and
-preview environments and can be configured in Cloudflare Settings.
+`home.zhaoyouning.com/api/` is handled by AMD-2 Nginx on the same origin.
+`www.zhaoyouning.com` redirects to the canonical site on AMD-2.
+For local development, `HOME_API_BASE_URL` may point to the AMD-2 API hostname.
+Run `npm run dev` to build and serve the static site on `127.0.0.1:4173`.
