@@ -360,21 +360,21 @@
           <input type="hidden" name="slug">
           <label class="field span-6"><span>租户名称</span><input name="name" required placeholder="例如：zhangsan"></label>
           <label class="field span-6">
-            <span>令牌</span>
-            <input name="admin_token" placeholder="编辑时留空则不修改">
-          </label>
-          <label class="field span-6">
             <span>角色</span>
             <select name="token_role">
               <option value="editor">编辑者</option>
               <option value="admin">管理员</option>
             </select>
           </label>
-          <div class="form-actions span-6">
+          <div class="form-actions span-12">
             <button id="resetTenantBtn" class="btn ghost" type="button">新建</button>
             <button class="btn primary" type="submit">保存租户</button>
           </div>
         </form>
+        <div id="tenantTokenNotice" class="token-created" hidden>
+          <strong>租户 Token 只显示这一次，请立即复制并妥善保存。</strong>
+          <div class="input-action"><input id="tenantTokenValue" aria-label="租户 Token" readonly><button id="copyTenantToken" class="btn" type="button">复制</button></div>
+        </div>
         <div id="tenantList" class="list"></div>
       </section>
       <section id="myTokenAdmin" class="panel" hidden>
@@ -382,7 +382,7 @@
           <h2>我的账号与 Token</h2>
           <span id="myTokenCount" class="count"></span>
         </div>
-        <p class="panel-note">这里只管理当前账号的 Token。分组、书签及备份可在首页操作。</p>
+        <p class="panel-note">这里管理当前账号的登录凭据。新建或重置的 Token 只在生成时显示一次，数据库仅保存 SHA-256 哈希。</p>
         <form id="tokenForm" class="form">
           <label class="field span-6"><span>Token 名称</span><input name="name" required maxlength="100" placeholder="例如：我的浏览器"></label>
           <label class="field span-3"><span>权限</span><select name="role"><option value="editor">编辑者</option><option value="admin">管理员</option></select></label>
@@ -394,6 +394,11 @@
         </div>
         <p id="tokenStatus" class="token-status" role="status"></p>
         <div id="myTokenList" class="list"></div>
+        <div id="googleIdentityBox" class="token-created" hidden>
+          <strong>关联 Google 账号（可用 Google 一键登录当前导航）</strong>
+          <div id="googleLinkBtn" style="margin: 8px 0;"></div>
+          <div id="googleIdentityList" class="list"></div>
+        </div>
       </section>
       <section id="permissionEmpty" class="panel">
         <div class="empty">
@@ -406,7 +411,7 @@
 
   <script src="/config.js"></script>
   <script>
-    const state = { tenants: [], tokens: [], role: "", tenant: null };
+    const state = { tenants: [], tokens: [], identities: [], googleClientId: "", role: "", tenant: null };
     const tokenInput = document.getElementById("tokenInput");
     const loginBtn = document.getElementById("loginBtn");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -507,7 +512,35 @@
 
     const apiBaseUrl = String(window.HOME_CONFIG?.API_BASE_URL || "").replace(/\/+$/, "");
     const apiUrl = (path) => `${apiBaseUrl}/api/${String(path).replace(/^\/+/, "")}`;
-    const requestTimeoutMs = 20000;
+    const requestTimeoutMs = 15000;
+
+    function tokenFingerprint(value) {
+      let hash = 2166136261;
+      const text = String(value || "");
+      for (let i = 0; i < text.length; i += 1) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0).toString(16);
+    }
+
+    function restoreCachedSession() {
+      const currentToken = visibleToken();
+      if (!currentToken) return false;
+      try {
+        const cached = JSON.parse(localStorage.getItem("nav-cached-data") || "null");
+        if (!cached || cached.scope !== tokenFingerprint(currentToken) || !cached.role) {
+          return false;
+        }
+        state.role = cached.role;
+        state.tenant = cached.tenant || null;
+        render();
+        finishInitialLoad();
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     async function fetchWithTimeout(url, options = {}) {
       const controller = new AbortController();
@@ -524,6 +557,22 @@
       }
     }
 
+    async function fetchWithRetry(url, options = {}, retries = 1) {
+      for (let attempt = 0; attempt <= retries; attempt += 1) {
+        try {
+          const response = await fetchWithTimeout(url, options);
+          if (response.status >= 500 && attempt < retries) {
+            await new Promise((resolve) => window.setTimeout(resolve, 350 * (attempt + 1)));
+            continue;
+          }
+          return response;
+        } catch (error) {
+          if (attempt >= retries) throw error;
+          await new Promise((resolve) => window.setTimeout(resolve, 350 * (attempt + 1)));
+        }
+      }
+    }
+
     async function api(path, options = {}) {
       if (!apiBaseUrl) {
         throw new Error("后端 API 未配置，请设置 HOME_API_BASE_URL 后重新部署前端。");
@@ -532,17 +581,23 @@
         throw new Error("后端 API 地址仍是占位值，请配置 HOME_API_BASE_URL 后重新部署前端。");
       }
       const currentToken = authToken();
-      const response = await fetchWithTimeout(apiUrl(path), {
-        ...options,
-        headers: {
-          "content-type": "application/json",
-          ...(currentToken ? { authorization: `Bearer ${currentToken}` } : {}),
-          ...(options.headers || {}),
+      const method = String(options.method || "GET").toUpperCase();
+      const canRetry = method === "GET" || path === "auth/token" || path === "auth/session";
+      const response = await fetchWithRetry(
+        apiUrl(path),
+        {
+          ...options,
+          headers: {
+            "content-type": "application/json",
+            ...(currentToken ? { authorization: `Bearer ${currentToken}` } : {}),
+            ...(options.headers || {}),
+          },
         },
-      });
+        canRetry ? 1 : 0
+      );
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const error = new Error(body.error || "请求失败");
+        const error = new Error(body.error || (response.status >= 500 ? "服务暂时繁忙，请稍后重试" : "请求失败"));
         error.status = response.status;
         throw error;
       }
@@ -552,9 +607,9 @@
     async function load() {
       setStatus("加载中");
       if (state.role === "platform") {
-        await loadTenants();
+        await Promise.all([loadTenants(), loadTokens(), loadIdentities()]);
       } else if (state.role === "admin") {
-        await loadTokens();
+        await Promise.all([loadTokens(), loadIdentities()]);
       }
       render();
       setStatus("已同步", "ok");
@@ -588,9 +643,12 @@
         finishInitialLoad();
         return;
       }
-      setStatus("正在恢复登录…");
-      loginBtn.disabled = true;
-      const revealTimer = window.setTimeout(finishInitialLoad, 2500);
+      const hadCached = restoreCachedSession();
+      if (!hadCached) {
+        setStatus("正在恢复登录…");
+        loginBtn.disabled = true;
+      }
+      const revealTimer = window.setTimeout(finishInitialLoad, 2000);
       try {
         const body = await api("auth/session");
         state.role = body.role;
@@ -612,6 +670,12 @@
     async function loadTokens() {
       const body = await api("tokens");
       state.tokens = body.data || [];
+    }
+
+    async function loadIdentities() {
+      const body = await api("auth/identities").catch(() => ({ data: [], google_client_id: "" }));
+      state.identities = body.data || [];
+      state.googleClientId = String(body.google_client_id || window.HOME_CONFIG?.GOOGLE_CLIENT_ID || "").trim();
     }
 
     function render() {
@@ -663,7 +727,6 @@
       tenantForm.reset();
       tenantForm.elements.id.value = "";
       tenantForm.elements.slug.value = "";
-      tenantForm.elements.admin_token.value = randomToken();
       tenantForm.elements.token_role.value = "editor";
     }
 
@@ -683,8 +746,13 @@
       tenantForm.elements.id.value = tenant.id;
       tenantForm.elements.slug.value = tenant.slug;
       tenantForm.elements.name.value = tenant.name;
-      tenantForm.elements.admin_token.value = "";
       tenantForm.elements.token_role.value = tenant.token_role || "admin";
+    }
+
+    function showTenantTokenOnce(token) {
+      if (!token) return;
+      document.getElementById("tenantTokenValue").value = token;
+      document.getElementById("tenantTokenNotice").hidden = false;
     }
 
     function renderTenantAdmin() {
@@ -714,7 +782,7 @@
             ${tenant.slug !== tenant.name ? `<span class="sub">${escapeHtml(tenant.slug)}</span>` : ""}
           </span>
           <span class="row-actions">
-            <button class="btn icon" type="button" data-action="copy" aria-label="复制租户令牌">${copyIcon()}</button>
+            <button class="btn ghost" type="button" data-action="rotate" title="生成新令牌并使旧令牌失效">重置令牌</button>
             <button class="btn icon" type="button" data-action="edit">✎</button>
             <button class="btn icon danger" type="button" data-action="delete">×</button>
           </span>
@@ -722,15 +790,25 @@
         row.addEventListener("click", async (event) => {
           const button = event.target.closest("button[data-action]");
           const action = button?.dataset.action;
-          if (action === "copy") {
+          if (action === "rotate") {
+            if (!window.confirm(`重置「${tenant.name}」的主令牌？旧令牌将立即失效。`)) return;
+            button.disabled = true;
             try {
-              await copyText(tenant.admin_token);
-              button.textContent = "✓";
-              window.setTimeout(() => {
-                button.innerHTML = copyIcon();
-              }, 1200);
+              const result = await api(`tenants/${tenant.id}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  slug: tenant.slug,
+                  name: tenant.name,
+                  token_role: tenant.token_role || "editor",
+                  rotate_token: true,
+                }),
+              });
+              showTenantTokenOnce(result.token);
+              await load();
             } catch (error) {
-              setStatus(error.message || "复制失败", "bad");
+              setStatus(error.message || "重置失败", "bad");
+            } finally {
+              button.disabled = false;
             }
             return;
           }
@@ -754,14 +832,97 @@
       element.classList.toggle("bad", bad);
     }
 
+    async function renderGoogleIdentities() {
+      const box = document.getElementById("googleIdentityBox");
+      if (!box) return;
+      box.hidden = !state.googleClientId && !state.identities.length;
+      const list = document.getElementById("googleIdentityList");
+      list.replaceChildren();
+      for (const item of state.identities) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const marker = document.createElement("span");
+        marker.className = "handle";
+        marker.textContent = "G";
+        const details = document.createElement("span");
+        const email = document.createElement("span");
+        email.className = "title";
+        email.textContent = item.email || "Google 账号";
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "已关联";
+        details.append(email, badge);
+        const unlink = document.createElement("button");
+        unlink.className = "btn danger";
+        unlink.type = "button";
+        unlink.textContent = "解绑";
+        unlink.addEventListener("click", async () => {
+          if (!window.confirm(`解除「${item.email || "Google 账号"}」的关联？通过该 Google 账号建立的会话也将退出。`)) return;
+          unlink.disabled = true;
+          try {
+            await api(`auth/identities/${item.id}`, { method: "DELETE" });
+            await Promise.all([loadIdentities(), loadTokens()]);
+            renderMyTokenAdmin();
+            setTokenStatus("已解除 Google 账号关联。");
+          } catch (error) {
+            unlink.disabled = false;
+            setTokenStatus(error.message || "解绑失败。", true);
+          }
+        });
+        row.append(marker, details, unlink);
+        list.append(row);
+      }
+
+      const btnSlot = document.getElementById("googleLinkBtn");
+      btnSlot.replaceChildren();
+      if (!state.googleClientId) return;
+      await new Promise((resolve) => {
+        if (window.google?.accounts?.id) {
+          resolve();
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = resolve;
+        script.onerror = resolve;
+        document.head.appendChild(script);
+      });
+      if (!window.google?.accounts?.id) return;
+      window.google.accounts.id.initialize({
+        client_id: state.googleClientId,
+        callback: async (response) => {
+          if (!response?.credential) return;
+          setTokenStatus("正在关联 Google 账号…");
+          try {
+            await api("auth/google/link", {
+              method: "POST",
+              body: JSON.stringify({ credential: response.credential }),
+            });
+            await loadIdentities();
+            renderMyTokenAdmin();
+            setTokenStatus("Google 账号已关联。");
+          } catch (error) {
+            setTokenStatus(error.message || "关联失败。", true);
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(btnSlot, {
+        theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
+        size: "medium",
+        width: 240,
+      });
+    }
+
     function renderMyTokenAdmin() {
       const panel = document.getElementById("myTokenAdmin");
-      panel.hidden = state.role !== "admin";
+      panel.hidden = !["admin", "platform"].includes(state.role);
       if (panel.hidden) return;
-      document.getElementById("myTokenCount").textContent = `${state.tokens.length} 个 Token`;
+      document.getElementById("myTokenCount").textContent = `${state.tokens.length} 个凭据`;
       const root = document.getElementById("myTokenList");
       root.replaceChildren();
-      const adminCount = state.tokens.filter((item) => item.role === "admin").length;
+      const adminCount = state.tokens.filter((item) => item.role === "admin" && item.kind !== "session").length;
       for (const item of state.tokens) {
         const row = document.createElement("div");
         row.className = "row";
@@ -775,21 +936,30 @@
         const role = document.createElement("span");
         role.className = "badge";
         role.textContent = item.role === "admin" ? "管理员" : "编辑者";
-        details.append(name, role);
+        const kind = document.createElement("span");
+        kind.className = "badge";
+        kind.textContent = item.kind === "session" ? "会话" : "API";
+        details.append(name, role, kind);
+        if (item.current) {
+          const current = document.createElement("span");
+          current.className = "badge";
+          current.textContent = "当前";
+          details.append(current);
+        }
         const revoke = document.createElement("button");
         revoke.className = "btn danger";
         revoke.type = "button";
         revoke.textContent = "撤销";
-        revoke.disabled = item.role === "admin" && adminCount <= 1;
-        if (revoke.disabled) revoke.title = "至少保留一个管理员 Token";
+        revoke.disabled = item.role === "admin" && item.kind !== "session" && adminCount <= 1;
+        if (revoke.disabled) revoke.title = "至少保留一个管理员 API Token";
         revoke.addEventListener("click", async () => {
-          if (!window.confirm(`撤销「${item.name}」的 Token？使用它登录的设备将无法继续访问。`)) return;
+          if (!window.confirm(`撤销「${item.name}」的凭据？使用它登录的设备将无法继续访问。`)) return;
           revoke.disabled = true;
           try {
             await api(`tokens/${item.id}`, { method: "DELETE" });
             await loadTokens();
             renderMyTokenAdmin();
-            setTokenStatus("Token 已撤销。");
+            setTokenStatus("凭据已撤销。");
           } catch (error) {
             revoke.disabled = false;
             setTokenStatus(error.message || "撤销失败。", true);
@@ -804,6 +974,7 @@
         empty.textContent = "暂无 Token。";
         root.append(empty);
       }
+      renderGoogleIdentities();
     }
 
     tenantForm.addEventListener("submit", async (event) => {
@@ -813,32 +984,36 @@
       const body = {
         slug: tenantId ? tenantForm.elements.slug.value : newTenantSlug(name),
         name,
-        admin_token: tenantForm.elements.admin_token.value,
         token_role: tenantForm.elements.token_role.value,
       };
-      if (!tenantId && !body.admin_token.trim()) {
-        setStatus("新租户必须填写租户令牌", "bad");
-        return;
-      }
-      await api(tenantId ? `tenants/${tenantId}` : "tenants", { method: tenantId ? "PUT" : "POST", body: JSON.stringify(body) });
+      const result = await api(tenantId ? `tenants/${tenantId}` : "tenants", { method: tenantId ? "PUT" : "POST", body: JSON.stringify(body) });
+      if (result.token) showTenantTokenOnce(result.token);
       resetTenantForm();
       await load();
+    });
+
+    document.getElementById("copyTenantToken").addEventListener("click", async () => {
+      try {
+        await copyText(document.getElementById("tenantTokenValue").value);
+        setStatus("租户 Token 已复制，请妥善保存。", "ok");
+      } catch (error) {
+        setStatus(error.message || "复制失败。", "bad");
+      }
     });
 
     tokenForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const submit = tokenForm.querySelector('button[type="submit"]');
-      const value = randomToken();
       submit.disabled = true;
       setTokenStatus("正在创建…");
       try {
-        await api("tokens", { method: "POST", body: JSON.stringify({ name: tokenForm.elements.name.value.trim(), role: tokenForm.elements.role.value, token: value }) });
+        const created = await api("tokens", { method: "POST", body: JSON.stringify({ name: tokenForm.elements.name.value.trim(), role: tokenForm.elements.role.value }) });
         await loadTokens();
         renderMyTokenAdmin();
-        document.getElementById("newTokenValue").value = value;
+        document.getElementById("newTokenValue").value = created.token || "";
         document.getElementById("newTokenNotice").hidden = false;
         tokenForm.reset();
-        setTokenStatus("Token 已创建，请立即复制保存。");
+        setTokenStatus("Token 已由服务端生成，请立即复制保存。");
       } catch (error) {
         setTokenStatus(error.message || "创建失败。", true);
       } finally {
@@ -859,7 +1034,8 @@
       finishInitialLoad();
       setStatus(error.message, "bad");
     }));
-    logoutBtn.addEventListener("click", () => {
+    logoutBtn.addEventListener("click", async () => {
+      await api("auth/logout", { method: "POST" }).catch(() => {});
       clearVisibleToken();
       window.location.href = "/admin/";
     });
@@ -873,8 +1049,15 @@
     resetTenantForm();
     render();
     restoreSession().catch((error) => {
-      if (error.status === 401) clearVisibleToken();
-      setStatus(error.message || "会话恢复失败，请重新登录", "bad");
+      if (error.status === 401) {
+        clearVisibleToken();
+        state.role = null;
+        state.tenant = null;
+        render();
+        setStatus("登录凭据已失效，请重新登录", "bad");
+      } else if (!state.role) {
+        setStatus(error.message || "网络异常，请稍后刷新重试", "bad");
+      }
       finishInitialLoad();
     });
   </script>

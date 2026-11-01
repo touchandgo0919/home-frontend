@@ -3,7 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-07-12"
 
 [vars]
-HOME_API_BASE_URL = "https://home-backend.zhaotao0919.workers.dev"
+HOME_API_BASE_URL = "https://home-api.zhaoyouning.com"
+GOOGLE_CLIENT_ID = "430474605275-elquverqmmjdufjo8s8t5siein6pdlkm.apps.googleusercontent.com"
 
 [assets]
 directory = "./dist"

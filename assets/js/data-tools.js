@@ -12,7 +12,9 @@
  const backupCacheKey='nav-backup-list-v1',backupCacheTtl=5*60*1000;
  let backupScope='',backupList=null,backupRequest=null;
  const backupSnapshots=new Map();
- const currentToken=()=>localStorage.getItem('nav-visible-token')||'';
+ // Scope cached backup metadata by a non-reversible fingerprint instead of persisting the raw Token.
+ const tokenFingerprint=value=>{if(!value)return '';let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<value.length;i++){const c=value.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16)+(h1>>>0).toString(16);};
+ const currentToken=()=>tokenFingerprint(localStorage.getItem('nav-visible-token')||'');
  function syncBackupScope(){
   const token=currentToken();
   if(token!==backupScope){backupScope=token;backupList=null;backupRequest=null;backupSnapshots.clear();}
@@ -141,7 +143,6 @@
  const prefetchBackups=()=>{if(currentToken())getBackupList().catch(()=>{});};
  dataToolsBtn.addEventListener('pointerenter',prefetchBackups,{once:true});
  dataToolsBtn.addEventListener('focus',prefetchBackups,{once:true});
- setTimeout(prefetchBackups,500);
  dataToolsBtn.onclick=()=>{prefetchBackups();dialog.showModal();run(exports);};
  const undo=el('div',undefined,{className:'undo-notice',hidden:true});undo.setAttribute('role','status');document.body.append(undo);let undoTimer;
  window.NavTools={offerUndo(item){clearTimeout(undoTimer);undo.replaceChildren(el('span',L('已移入回收站。','Moved to Trash.')),button(L('撤销','Undo'),async()=>{await api('trash/restore',item);undo.hidden=true;await app().reload();}));undo.hidden=false;undoTimer=setTimeout(()=>undo.hidden=true,10000);}};

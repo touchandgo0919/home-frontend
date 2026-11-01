@@ -1003,6 +1003,23 @@
       width: min(260px, 100%);
     }
 
+    .google-signin-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .google-signin-slot[hidden] {
+      display: none;
+    }
+
+    .login-divider {
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
     .footer {
       max-width: 1480px;
       margin: 0 auto;
@@ -1214,7 +1231,11 @@
   <div class="guest-empty" id="guestEmpty">
     <div class="guest-panel">
       <h1>登录后查看导航</h1>
-      <p>输入你的访问 Token，即可加载自己的书签。</p>
+      <p id="guestLoginHint">输入你的访问 Token，即可加载自己的书签。</p>
+      <div class="google-signin-slot" id="guestGoogleSlot" hidden>
+        <div id="guestGoogleBtn"></div>
+        <span class="login-divider">或使用 Token 登录</span>
+      </div>
       <form class="login-form" id="guestLoginForm">
         <input id="guestLoginToken" type="password" autocomplete="current-password" placeholder="Token">
         <button type="submit">登录</button>
@@ -1223,7 +1244,7 @@
     </div>
   </div>
 
-  <footer class="footer"><span class="help-links"><a href="/help/">使用帮助</a><a href="/privacy/">隐私政策</a><a href="/support/">赞赏</a></span>Powered by Cloudflare</footer>
+  <footer class="footer"><span class="help-links"><a href="/help/">使用帮助</a><a href="/privacy/">隐私政策</a><a href="/support/">赞赏</a></span></footer>
 
   <div class="modal" id="editModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -1237,148 +1258,6 @@
 
   <script src="/config.js"></script>
   <script>
-    const fallbackSiteData = [
-      {
-        category: "工作",
-        icon: "briefcase",
-        links: [
-          { title: "x", url: "https://twitter.com/?lang=zh" },
-          { title: "chatgpt", url: "https://chatgpt.com/" },
-          { title: "deepseek", url: "https://www.deepseek.com/" },
-          { title: "grok", url: "https://grok.com/" },
-          { title: "volcengine", url: "https://ai.volcengine.com/" },
-          { title: "jianying", url: "https://jimeng.jianying.com/" },
-          { title: "aliyun", url: "http://www.aliyun.com/" },
-          { title: "github", url: "https://github.com/" },
-          { title: "gitee", url: "https://gitee.com/" },
-          { title: "flova.ai", url: "https://www.flova.ai/" },
-          { title: "obsidian.md", url: "https://obsidian.md/" },
-          { title: "kiro.dev", url: "https://kiro.dev" },
-          { title: "youtube", url: "https://www.youtube.com/" },
-          { title: "weixin.qq", url: "https://mp.weixin.qq.com/" },
-          { title: "dify.ai", url: "https://dify.ai/" },
-          { title: "aws.amazon", url: "https://aws.amazon.com/cn/" },
-          { title: "worldrouter.ai", url: "https://www.worldrouter.ai/" },
-          { title: "feishu.cn", url: "https://open.feishu.cn/?lang=zh-CN" },
-          { title: "ipaddress.my", url: "https://ipaddress.my/" },
-          { title: "ip.skk", url: "https://ip.skk.moe/" }
-        ]
-      },
-      {
-        category: "学习",
-        icon: "book",
-        links: [
-          { title: "52pojie", url: "https://www.52pojie.cn/portal.php" },
-          { title: "考神资源网", url: "https://www.nishioka.com.cn/" },
-          { title: "scratchor", url: "https://tiku.scratchor.com/" },
-          { title: "appstorrent.ru", url: "https://appstorrent.ru/" },
-          { title: "macwk.cn", url: "https://macwk.cn/" },
-          { title: "cnblogs", url: "http://www.cnblogs.com/" },
-          { title: "csdn.net", url: "https://www.csdn.net/" },
-          { title: "51cto", url: "http://edu.51cto.com/" },
-          { title: "msdn.cn", url: "https://next.itellyou.cn/Original/" },
-          { title: "yage.ai", url: "https://yage.ai/share/" }
-        ]
-      },
-      {
-        category: "购物",
-        icon: "cart",
-        links: [
-          { title: "5sim.net", url: "https://5sim.net/zh" },
-          { title: "smspool.net", url: "https://www.smspool.net/" },
-          { title: "shadowsocks.nz", url: "https://portal.shadowsocks.nz/" },
-          { title: "pockyt.io", url: "https://shop.pockyt.io/pc/home" },
-          { title: "binance", url: "https://www.binance.com/zh-CN" },
-          { title: "jd", url: "http://www.jd.com/" },
-          { title: "apple.cn", url: "http://www.apple.com.cn/" },
-          { title: "taobao", url: "http://www.taobao.com/" },
-          { title: "tmall", url: "http://www.tmall.com/" },
-          { title: "ctrip", url: "https://www.ctrip.com/" },
-          { title: "12306.cn", url: "https://www.12306.cn/index/" },
-          { title: "paypal", url: "http://www.paypal.com/" },
-          { title: "ikea.cn", url: "https://www.ikea.cn/cn/zh/" },
-          { title: "chiphell", url: "http://www.chiphell.com/" },
-          { title: "qq-ex", url: "http://www.qq-ex.com/" },
-          { title: "amazon", url: "https://www.amazon.com/" }
-        ]
-      },
-      {
-        category: "娱乐",
-        icon: "smile",
-        links: [
-          { title: "bilibili", url: "https://www.bilibili.com/" },
-          { title: "douyin", url: "https://www.douyin.com/" },
-          { title: "weibo", url: "http://weibo.com/" },
-          { title: "nga.cn", url: "https://bbs.nga.cn/" },
-          { title: "qzone", url: "https://qzone.qq.com/" },
-          { title: "windy", url: "https://www.windy.com/" },
-          { title: "maprunner.info", url: "https://www.maprunner.info/" },
-          { title: "flightsim.to", url: "https://flightsim.to/" },
-          { title: "simbrief", url: "https://www.simbrief.com/home/" },
-          { title: "navigraph", url: "https://navigraph.com/" },
-          { title: "simmarket", url: "https://secure.simmarket.com/default-zh.html" },
-          { title: "fsprojects.eu", url: "https://www.fsprojects.eu/" },
-          { title: "wingflexsim", url: "https://wingflexsim.com/" },
-          { title: "cat3design", url: "https://cat3design.com/" },
-          { title: "throttletek", url: "https://throttletek.com/" },
-          { title: "minicockpit", url: "https://www.minicockpit.com/" },
-          { title: "fenixsim", url: "https://fenixsim.com/" },
-          { title: "vatsim.net", url: "https://my.vatsim.net/home" },
-          { title: "adsbexchange", url: "https://globe.adsbexchange.com/" },
-          { title: "flightradar24", url: "https://www.flightradar24.com/" },
-          { title: "fsdreamteam", url: "http://www.fsdreamteam.com/" },
-          { title: "rexsimulations", url: "https://www.rexsimulations.com" },
-          { title: "inibuilds", url: "https://store.inibuilds.com/" },
-          { title: "quickmadesim", url: "https://www.quickmadesim.com/" },
-          { title: "justflight", url: "https://www.justflight.com/" },
-          { title: "x-plane", url: "https://forums.x-plane.org/" },
-          { title: "msfs.forums", url: "https://forums.flightsimulator.com/" },
-          { title: "jetphotos", url: "https://www.jetphotos.com/" },
-          { title: "airliners.net", url: "http://www.airliners.net/" },
-          { title: "sinofsx", url: "http://bbs.sinofsx.com/index.php" },
-          { title: "twitch.tv", url: "https://www.twitch.tv/directory/category/world-of-warcraft" },
-          { title: "wago.io", url: "https://wago.io/" },
-          { title: "wowhead", url: "https://www.wowhead.com/wow/retail" },
-          { title: "raider.io", url: "https://raider.io/cn/" },
-          { title: "steampowered", url: "http://store.steampowered.com" },
-          { title: "g-portal", url: "https://www.g-portal.com/" },
-          { title: "playstation", url: "https://asia.playstation.com/cht-hk/psn/playstation-plus/" },
-          { title: "worldoftrucks", url: "https://www.worldoftrucks.com/en/" },
-          { title: "prismray.io", url: "https://prismray.io/zh-CN" },
-          { title: "rainymood", url: "http://rainymood.com/" }
-        ]
-      },
-      {
-        category: "理财",
-        icon: "money",
-        links: [
-          { title: "北京摇号", url: "https://xkczb.jtw.beijing.gov.cn/" },
-          { title: "北京公积金", url: "https://gjj.beijing.gov.cn/" },
-          { title: "工商银行", url: "http://www.icbc.com.cn/" },
-          { title: "中国建设银行", url: "http://www.ccb.com/" },
-          { title: "建行信用卡", url: "http://creditcard.ccb.com/" },
-          { title: "交通银行", url: "http://www.95559.com.cn/" },
-          { title: "交通银行信用卡中心", url: "http://creditcard.bankcomm.com/" }
-        ]
-      },
-      {
-        category: "路由",
-        icon: "router",
-        links: [
-          { title: "ifdian.net", url: "https://ifdian.net/" },
-          { title: "koolcenter", url: "https://www.koolcenter.com/" },
-          { title: "speedtest.net", url: "http://www.speedtest.net/" },
-          { title: "RT-AX89X", url: "https://touchandgo0919.ddnsto.com/Main_Login.asp" },
-          { title: "R8000", url: "https://vinsanity0919.ddnsto.com/Main_Login.asp" },
-          { title: "R7000", url: "https://zhaotao0919.ddnsto.com/Main_Login.asp" },
-          { title: "RT-AX86U", url: "https://xingyue0930.ddnsto.com/Main_Login.asp" },
-          { title: "公司路由", url: "https://beagle0919.ddnsto.com/Main_Login.asp" },
-          { title: "内网路由", url: "http://192.168.2.1/" },
-          { title: "北京宽带网", url: "http://www.bbn.com.cn/" }
-        ]
-      }
-    ];
-
     const icons = {
       briefcase: '<path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"></path><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path><path d="M3 13h18"></path><path d="M10 13v2h4v-2"></path>',
       book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5Z"></path>',
@@ -1460,7 +1339,7 @@
       "store.inibuilds.com": "assets/icons/store.inibuilds.com.png"
     };
 
-    let siteData = fallbackSiteData;
+    let siteData = [];
     const authState = { authenticated: false, role: "", tenant: null, editMode: false, selectedCategoryId: null };
     const dragState = { type: "", id: "", sourceCategoryId: "", placeholder: null };
 
@@ -1528,11 +1407,29 @@
       return token;
     }
 
-    function saveVisibleToken(token) {
-      const expiry = new Date();
-      expiry.setFullYear(expiry.getFullYear() + 99);
+    function saveVisibleToken(token, expiresAt) {
+      let expiryTime = Number(expiresAt);
+      if (!Number.isFinite(expiryTime) || expiryTime <= Date.now()) {
+        const expiry = new Date();
+        expiry.setFullYear(expiry.getFullYear() + 99);
+        expiryTime = expiry.getTime();
+      }
       localStorage.setItem("nav-visible-token", token);
-      localStorage.setItem(tokenExpiryKey, String(expiry.getTime()));
+      localStorage.setItem(tokenExpiryKey, String(expiryTime));
+    }
+
+    function tokenFingerprint(value) {
+      if (!value) return "";
+      let h1 = 0xdeadbeef;
+      let h2 = 0x41c6ce57;
+      for (let i = 0; i < value.length; i += 1) {
+        const ch = value.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
     }
 
     function readFaviconCache() {
@@ -1586,7 +1483,7 @@
 
     const apiBaseUrl = String(window.HOME_CONFIG?.API_BASE_URL || "").replace(/\/+$/, "");
     const apiUrl = (path) => `${apiBaseUrl}/api/${String(path).replace(/^\/+/, "")}`;
-    const requestTimeoutMs = 20000;
+    const requestTimeoutMs = 15000;
 
     async function fetchWithTimeout(url, options = {}) {
       const controller = new AbortController();
@@ -1603,13 +1500,34 @@
       }
     }
 
+    async function fetchWithRetry(url, options = {}, retries = 1) {
+      let lastError;
+      for (let attempt = 0; attempt <= retries; attempt += 1) {
+        try {
+          const response = await fetchWithTimeout(url, options);
+          if (response.status >= 500 && attempt < retries) {
+            await new Promise((resolve) => window.setTimeout(resolve, 400));
+            continue;
+          }
+          return response;
+        } catch (error) {
+          lastError = error;
+          if (attempt < retries) {
+            await new Promise((resolve) => window.setTimeout(resolve, 400));
+          }
+        }
+      }
+      throw lastError;
+    }
+
     function setLoginStatus(message = "") {
       guestLoginStatus.textContent = message;
     }
 
     async function api(path, options = {}) {
       const token = visibleToken();
-      const response = await fetchWithTimeout(apiUrl(path), {
+      const method = String(options.method || "GET").toUpperCase();
+      const response = await (method === "GET" ? fetchWithRetry : fetchWithTimeout)(apiUrl(path), {
         ...options,
         headers: {
           "content-type": "application/json",
@@ -1629,18 +1547,19 @@
     }
 
     function updateAuthUi() {
-      loginForm.style.display = authState.authenticated ? "none" : "flex";
+      const hasToken = Boolean(visibleToken());
+      loginForm.style.display = authState.authenticated || hasToken ? "none" : "flex";
       searchInput.closest(".search").style.display = authState.authenticated ? "block" : "none";
       tokenDisplay.textContent = authState.authenticated ? `欢迎，${authState.tenant?.name || "已登录"}` : "";
       document.getElementById("welcomeDisplay").style.display = authState.authenticated ? "inline-flex" : "none";
-      copyTokenBtn.style.display = authState.authenticated ? "inline-flex" : "none";
+      copyTokenBtn.style.display = authState.authenticated || hasToken ? "inline-flex" : "none";
       copyTokenBtn.title = window.HomeI18n?.translate("复制 Token") || "复制 Token";
       copyTokenBtn.setAttribute("aria-label", copyTokenBtn.title);
       editToggle.style.display = authState.authenticated ? "inline-flex" : "none";
       editToggle.textContent = authState.editMode ? "保存" : "编辑";
       adminLink.style.display = authState.authenticated && canOpenAdmin() ? "inline-flex" : "none";
       document.getElementById("dataToolsBtn").style.display = authState.authenticated ? "inline-flex" : "none";
-      logoutBtn.style.display = authState.authenticated ? "inline-flex" : "none";
+      logoutBtn.style.display = authState.authenticated || hasToken ? "inline-flex" : "none";
       document.body.dataset.editing = authState.authenticated && authState.editMode ? "true" : "false";
     }
 
@@ -1683,18 +1602,19 @@
 
     function renderFavicon(title, domain, iconUrl = "") {
       const sources = iconSources(domain, iconUrl);
+      const initial = escapeHtml(getInitial(title));
       if (!sources.length) {
         return `
           <span class="favicon" aria-hidden="true" data-domain="${escapeHtml(domain)}">
-            <span>${getInitial(title)}</span>
+            <span>${initial}</span>
           </span>
         `;
       }
       const encodedSources = encodeURIComponent(JSON.stringify(sources));
       return `
         <span class="favicon" aria-hidden="true">
-          <img src="${sources[0]}" alt="" loading="lazy" data-sources="${encodedSources}" data-source-index="0">
-          <span>${getInitial(title)}</span>
+          <img src="${escapeHtml(sources[0])}" alt="" loading="lazy" data-sources="${encodedSources}" data-source-index="0">
+          <span>${initial}</span>
         </span>
       `;
     }
@@ -2202,6 +2122,7 @@
       updateSummary();
       updateAuthUi();
       finishInitialLoad();
+      initGoogleSignIn();
     }
 
     function showAuthenticatedNav(payload) {
@@ -2226,8 +2147,9 @@
       if (!token) return false;
       try {
         const cached = JSON.parse(localStorage.getItem(navCacheKey) || "null");
-        const cacheAge = Date.now() - cached?.savedAt;
-        if (cached?.token !== token || !Number.isFinite(cacheAge) || cacheAge < 0 || cacheAge > navCacheMaxAgeMs
+        // Render cached navigation immediately (stale-while-revalidate) even if >24h old
+        // so slow networks or transient 502/504 errors never drop the user to guest view.
+        if (cached?.scope !== tokenFingerprint(token)
           || !Array.isArray(cached.data) || !cached.data.every((group) => Array.isArray(group.links))) {
           return false;
         }
@@ -2238,6 +2160,14 @@
       }
     }
 
+    function persistNavCache(payload, token) {
+      try {
+        localStorage.setItem(navCacheKey, JSON.stringify({ ...payload, scope: tokenFingerprint(token), savedAt: Date.now() }));
+      } catch {
+        // Storage quota failures should not block navigation.
+      }
+    }
+
     async function loadSiteData() {
       const token = visibleToken();
       if (!token) {
@@ -2245,17 +2175,22 @@
         return;
       }
       try {
-        const response = await fetchWithTimeout(apiUrl("nav"), {
+        const response = await fetchWithRetry(apiUrl("nav"), {
           headers: {
             accept: "application/json",
             ...(token ? { authorization: `Bearer ${token}` } : {}),
           },
         });
+        if (response.status === 401) {
+          clearVisibleToken();
+          showGuestNav();
+          return;
+        }
         if (!response.ok) {
           throw new Error("API unavailable");
         }
         const payload = await response.json();
-        if (!payload.authenticated) {
+        if (payload.authenticated === false) {
           clearVisibleToken();
           showGuestNav();
           return;
@@ -2264,24 +2199,105 @@
           throw new Error("导航数据格式错误");
         }
         showAuthenticatedNav(payload);
-        try {
-          localStorage.setItem(navCacheKey, JSON.stringify({ ...payload, token, savedAt: Date.now() }));
-        } catch {
-          // Storage quota failures should not block navigation.
-        }
+        persistNavCache(payload, token);
       } catch {
         if (authState.authenticated) {
           finishInitialLoad();
         } else {
           showGuestNav();
-          setLoginStatus("导航加载失败，请检查网络后重试。");
+          setLoginStatus("导航加载失败，请刷新页面或检查网络后重试。");
         }
+      }
+    }
+
+    async function loginWithGoogleCredential(credential) {
+      startLoading("正在登录…");
+      setLoginStatus("");
+      try {
+        // A second POST can create another session when the first response is lost.
+        const response = await fetchWithTimeout(apiUrl("auth/google"), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            credential,
+            client: "web",
+            language: window.HomeI18n?.language || "zh",
+          }),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok || !body.token) {
+          throw new Error(body.error || "Google 登录失败");
+        }
+        clearVisibleToken();
+        saveVisibleToken(body.token, body.expires_at);
+        if (body.nav && Array.isArray(body.nav.data)) {
+          showAuthenticatedNav(body.nav);
+          persistNavCache(body.nav, body.token);
+        } else {
+          await loadSiteData();
+        }
+      } catch (error) {
+        finishInitialLoad();
+        setLoginStatus(error.message || "Google 登录失败");
+      }
+    }
+
+    let googleSignInReady = false;
+    async function initGoogleSignIn() {
+      if (googleSignInReady || !apiBaseUrl || apiBaseUrl.includes("<your-account>")) return;
+      let clientId = String(window.HOME_CONFIG?.GOOGLE_CLIENT_ID || "").trim();
+      if (!clientId) {
+        try {
+          const response = await fetchWithTimeout(apiUrl("auth/config"));
+          const body = await response.json().catch(() => ({}));
+          clientId = String(body.google_client_id || "").trim();
+        } catch {
+          return;
+        }
+      }
+      if (!clientId) return;
+      googleSignInReady = true;
+      await new Promise((resolve, reject) => {
+        if (window.google?.accounts?.id) {
+          resolve();
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      }).catch(() => {});
+      if (!window.google?.accounts?.id) {
+        googleSignInReady = false;
+        return;
+      }
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: (response) => {
+          if (response?.credential) loginWithGoogleCredential(response.credential);
+        },
+      });
+      const slot = document.getElementById("guestGoogleSlot");
+      const target = document.getElementById("guestGoogleBtn");
+      const hint = document.getElementById("guestLoginHint");
+      if (slot && target) {
+        slot.hidden = false;
+        if (hint) hint.textContent = "使用 Google 账号一键登录，或输入访问 Token。";
+        window.google.accounts.id.renderButton(target, {
+          theme: document.documentElement.dataset.theme === "dark" ? "filled_black" : "outline",
+          size: "large",
+          width: 280,
+        });
       }
     }
 
     applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
     syncSidebarOffset();
     restoreCachedNav(visibleToken());
+    updateAuthUi();
     loadSiteData();
 
     searchInput.addEventListener("input", (event) => render(event.target.value));
@@ -2299,17 +2315,20 @@
       startLoading("正在登录…");
       let response;
       try {
-        response = await fetchWithTimeout(apiUrl("auth/token"), {
+        response = await fetchWithRetry(apiUrl("auth/token"), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ token }),
         });
       } catch {
-        throw new Error(apiBaseUrl ? "无法连接后端 API，请检查 Worker 地址和 CORS 配置。" : "后端 API 未配置，请设置 HOME_API_BASE_URL 后重新部署前端。");
+        throw new Error(apiBaseUrl ? "无法连接后端 API，请稍后重试。" : "后端 API 未配置，请设置 HOME_API_BASE_URL 后重新部署前端。");
       }
 
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status >= 500) {
+          throw new Error("导航服务暂时繁忙，请稍后重试。");
+        }
         throw new Error(body.error || "登录失败，请检查 token。");
       }
 
@@ -2381,7 +2400,7 @@
       clearTimeout(copyFeedbackTimer);
       copyTokenBtn.disabled = true;
       try {
-        if (!authState.authenticated || !token) throw new Error("登录凭据已失效，请重新登录。");
+        if (!token) throw new Error("登录凭据已失效，请重新登录。");
         try {
           await navigator.clipboard.writeText(token);
         } catch {
@@ -2409,7 +2428,11 @@
       }
     });
     logoutBtn.addEventListener("click", async () => {
-      await fetch(apiUrl("auth/logout"), { method: "POST" });
+      const token = visibleToken();
+      await fetch(apiUrl("auth/logout"), {
+        method: "POST",
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      }).catch(() => {});
       clearVisibleToken();
       window.location.href = "/";
     });

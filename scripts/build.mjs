@@ -31,14 +31,16 @@ fs.writeFileSync(htmlPath, html.replace(/(["'])\/(assets\/(?:css|js)\/[^"'?]+)\1
 
 if (process.env.HOME_API_BASE_URL) {
   const fallbackApiBaseUrl = process.env.HOME_API_BASE_URL;
+  const googleClientId =
+    process.env.GOOGLE_CLIENT_ID || "430474605275-elquverqmmjdufjo8s8t5siein6pdlkm.apps.googleusercontent.com";
   fs.writeFileSync(
     path.join(outDir, "config.js"),
     `(() => {
   const hostname = window.location.hostname;
   const apiBaseUrl = hostname.startsWith("home.")
-    ? \`${"${window.location.protocol}"}//home-api.${"${hostname.slice(\"home.\".length)}"}\`
+    ? window.location.origin
     : ${JSON.stringify(fallbackApiBaseUrl)};
-  window.HOME_CONFIG = { API_BASE_URL: apiBaseUrl };
+  window.HOME_CONFIG = { API_BASE_URL: apiBaseUrl, GOOGLE_CLIENT_ID: ${JSON.stringify(googleClientId)} };
 })();\n`
   );
 } else {
