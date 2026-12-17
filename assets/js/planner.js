@@ -24,7 +24,7 @@
     dialog.replaceChildren(head, body, loading, status);
     dialog.showModal();
 
-    let busy = false, active = false, items = [], editing = null;
+    let busy = false, items = [], editing = null;
     const links = new Map(window.homeApp.bookmarks().map(item => [item.id, item]));
     const form = node('form');
     const text = node('textarea', null, { required: true, maxLength: 4000, rows: 3 });
@@ -90,7 +90,7 @@
       for (const item of shown) {
         const row = node('div', null, { className: 'data-row' });
         if (kind === 'task') {
-          const check = node('input', null, { type: 'checkbox', checked: !!item.done, disabled: !active });
+          const check = node('input', null, { type: 'checkbox', checked: !!item.done });
           check.setAttribute('aria-label', item.content);
           check.onchange = () => {
             check.checked = !!item.done;
@@ -109,10 +109,8 @@
         if (link && /^https?:\/\//i.test(link.url)) details.append(node('a', link.title,
           { href: link.url, target: '_blank', rel: 'noopener noreferrer' }));
         row.append(details);
-        if (active) {
-          if (kind === 'note') row.append(button(L('转待办', 'To task'), () => edit(item, true)));
-          row.append(button(L('编辑', 'Edit'), () => edit(item)));
-        }
+        if (kind === 'note') row.append(button(L('转待办', 'To task'), () => edit(item, true)));
+        row.append(button(L('编辑', 'Edit'), () => edit(item)));
         row.append(button(L('删除', 'Delete'), () => {
           if (confirm(L('确定永久删除这条记录吗？', 'Permanently delete this item?'))) write('DELETE', item);
         }));
@@ -126,11 +124,7 @@
       filter.hidden = !task;
       text.placeholder = task ? L('记下要做的事…', 'What needs doing?') : L('记下想法、摘录或收藏理由…', 'Capture a thought or a reason to save a page…');
       text.setAttribute('aria-label', title.textContent);
-      body.replaceChildren();
-      if (active) body.append(form);
-      else body.append(node('p', L('Pro 包含工具箱全部功能。内测期间需开通 Pro 才能新增和编辑，已有记录仍可查看、导出或删除。',
-        'Pro includes all tools. Preview access is needed to add or edit. You can still view, export or delete your items.')));
-      if (active || items.some(item => item.kind === kind)) body.append(toolbar, list);
+      body.replaceChildren(form, toolbar, list);
       renderList();
     }
 
@@ -144,8 +138,7 @@
         if (change) await change();
         const data = await window.homeApp.api('pro/items');
         if (!body.isConnected || !dialog.open) return;
-        active = data.active;
-        items = data.items;
+        items = data.items || [];
         render();
       } catch (error) {
         status.textContent = window.HomeI18n?.translate(error.message) || error.message;

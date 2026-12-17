@@ -513,10 +513,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-.tools-list:has(.tools-group-label) .tool-card-link {padding:10px;gap:7px}
+.tools-list:has(.tools-group-label) .tool-card-link {padding:11px;gap:8px}
 .tools-list:has(.tools-group-label) .tool-card-icon,
-.tools-list:has(.tools-group-label) .tool-icon-img {width:29px;height:29px}
-.tools-list:has(.tools-group-label) .tool-card-badge {position:absolute;top:10px;left:48px;margin:0}
+.tools-list:has(.tools-group-label) .tool-icon-img {width:30px;height:30px}
 .tools-list:has(.tools-group-label) .tool-card-desc {-webkit-line-clamp:1}
 
 .tool-card {
@@ -653,27 +652,48 @@ button.tool-card-link {width:100%;font:inherit;text-align:left;cursor:pointer;bo
   overflow: hidden;
 }
 
-.tool-card-badge {
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--border) 55%, transparent);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 680;
-  line-height: 1.3;
+.tool-card-corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.tool-pin-btn {
-  position: absolute;
-  top: 9px;
-  right: 9px;
+.tool-card-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 55%, transparent);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 760;
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.tool-card-badge.is-pro {
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(47, 107, 255, 0.24);
+}
+
+[data-theme="dark"] .tool-card-badge.is-pro {
+  background: linear-gradient(135deg, #4f7cff, #7c5cff);
+  color: #fff;
+}
+
+.tool-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 7px;

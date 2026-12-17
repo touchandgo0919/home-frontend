@@ -26,23 +26,30 @@
     const access = await api('pro/status');
     root.replaceChildren();
     const intro = el('div', undefined, 'pro-intro');
-    intro.append(el('strong', linksOnly ? L('失效链接检测', 'Link checker') : L('Pro 工具箱', 'Pro toolbox')));
-    intro.append(el('p', !access.active
-      ? L('Pro 包含工具箱全部功能，无需单独付费。当前仅开放内测，收藏、导出和备份继续免费。', 'Pro includes all tools at no extra cost. Preview only. Bookmarks, exports and backups remain free.')
-      : linksOnly
+    if (linksOnly) {
+      intro.append(el('strong', access.active ? L('失效链接检测（Pro）', 'Link checker (Pro)') : L('失效链接检测（Pro 专属）', 'Link checker (Pro)')));
+      intro.append(el('p', access.active
         ? L('选择最多 10 条书签，点击检测后服务器才会访问所选网址。每天最多新检测 100 条，结果缓存 24 小时。', 'Select up to 10 links. The server contacts them only when you run a check. Up to 100 new checks per day, cached for 24 hours.')
-        : L('Pro 已启用，工具箱全部功能均已包含。可在顶部工具箱打开备忘录和待办事项。', 'All tools are included with Pro. Find Notes and Tasks in the toolbar.')));
-    root.append(intro);
-
-    if (!access.active) {
-      const list = el('ul', undefined, 'pro-feature-list');
-      for (const item of [L('备忘录和待办事项，可关联书签', 'Notes and tasks linked to bookmarks'),
-        L('批量移动书签到目标分组', 'Move multiple bookmarks to one collection'),
-        L('给书签添加标签并组合筛选', 'Tag bookmarks and combine filters'),
-        L('检测失效链接；对受限或超时网站显示“未知”', 'Check links; restricted or timed-out sites show “unknown”')]) list.append(el('li', item));
-      root.append(list);
-      status.textContent = '';
-      return;
+        : L('失效链接检测为 Pro 专属功能，当前仅开放内测，暂未开放购买。待办、备忘、书签整理与导出导入继续免费。', 'Link checker requires Pro (preview only; purchases are not open yet). Tasks, notes, bookmark organizer and import/export remain free.')));
+      root.append(intro);
+      if (!access.active) {
+        const list = el('ul', undefined, 'pro-feature-list');
+        for (const item of [
+          L('检测失效链接，仅将 HTTP 404/410 标为失效', 'Check links; only HTTP 404/410 is marked missing'),
+          L('受限或超时网站单独标注，不会自动删除书签', 'Restricted or timed-out sites are listed separately; nothing is auto-deleted'),
+          L('Pro 同时包含自动备份恢复与 BlueLock 蓝牙锁屏', 'Pro also includes automatic backups and BlueLock')
+        ]) list.append(el('li', item));
+        root.append(list, button(L('开通 Home Pro / 使用优惠码', 'Upgrade to Home Pro / Redeem coupon'), () => {
+          document.getElementById('dataDialog')?.close();
+          window.HomeBilling?.open();
+        }, 'billing-cta'));
+        status.textContent = '';
+        return;
+      }
+    } else {
+      intro.append(el('strong', L('书签整理', 'Bookmark organizer')));
+      intro.append(el('p', L('免费使用批量移动、添加或移除标签与组合筛选。', 'Bulk move, tag, and filter your bookmarks for free.')));
+      root.append(intro);
     }
 
     let data = await api('pro/organize');
@@ -158,7 +165,10 @@
     if (linksOnly) {
       filters.append(outcome);
       actions.append(selectVisible, clear, checkLinks);
-    } else actions.append(selectVisible, clear, target, move, tagInput, addTag, removeTag, checkLinks);
+    } else {
+      actions.append(selectVisible, clear, target, move, tagInput, addTag, removeTag);
+      if (access.active) actions.append(checkLinks);
+    }
     root.append(filters, count, list, actions);
     fillChoices(); renderList(); status.textContent = '';
 

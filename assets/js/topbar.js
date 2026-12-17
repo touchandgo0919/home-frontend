@@ -71,9 +71,9 @@
   }
 
   function toolBadge(tool) {
+    if (tool.pro) return "Pro";
     if (tool.status === "soon") return L("即将上线", "Coming soon");
-    if (tool.status === "beta") return "Beta";
-    return lang() === "en" ? tool.badgeEn || tool.badge || "" : tool.badge || "";
+    return "";
   }
 
   function renderToolIcon(tool, size = 22) {
@@ -152,27 +152,40 @@
           ${extArrow}
         </span>
         ${desc ? `<span class="tool-card-desc">${escapeHtml(desc)}</span>` : ""}
-        ${badge ? `<span class="tool-card-badge">${escapeHtml(badge)}</span>` : ""}
       </span>
     `;
     card.appendChild(main);
 
-    if (!isSoon) {
-      const pinBtn = document.createElement("button");
-      pinBtn.type = "button";
-      pinBtn.className = `tool-pin-btn${isPinned ? " active" : ""}`;
-      const pinLabel = isPinned ? L("取消固定到顶栏", "Unpin from top bar") : L("固定到顶栏快捷位", "Pin to top bar");
-      pinBtn.title = pinLabel;
-      pinBtn.setAttribute("aria-label", pinLabel);
-      pinBtn.setAttribute("aria-pressed", isPinned ? "true" : "false");
-      pinBtn.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
-      pinBtn.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        togglePin(tool.id);
-      });
-      card.appendChild(pinBtn);
+    if (!isSoon || badge) {
+      const corner = document.createElement("span");
+      corner.className = "tool-card-corner";
+
+      if (!isSoon) {
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = `tool-pin-btn${isPinned ? " active" : ""}`;
+        const pinLabel = isPinned ? L("取消固定到顶栏", "Unpin from top bar") : L("固定到顶栏快捷位", "Pin to top bar");
+        pinBtn.title = pinLabel;
+        pinBtn.setAttribute("aria-label", pinLabel);
+        pinBtn.setAttribute("aria-pressed", isPinned ? "true" : "false");
+        pinBtn.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>';
+        pinBtn.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          togglePin(tool.id);
+        });
+        corner.appendChild(pinBtn);
+      }
+
+      if (badge) {
+        const badgeEl = document.createElement("span");
+        badgeEl.className = `tool-card-badge${tool.pro ? " is-pro" : ""}`;
+        badgeEl.textContent = badge;
+        corner.appendChild(badgeEl);
+      }
+
+      card.appendChild(corner);
     }
 
     return card;
@@ -216,7 +229,7 @@
 
     const filtered = allTools.filter((tool) => {
       if (!query) return true;
-      const haystack = `${tool.name || ""} ${tool.nameEn || ""} ${tool.description || ""} ${tool.descriptionEn || ""} ${tool.badge || ""} ${tool.badgeEn || ""}`.toLowerCase();
+      const haystack = `${tool.name || ""} ${tool.nameEn || ""} ${tool.description || ""} ${tool.descriptionEn || ""} ${tool.pro ? "pro" : ""}`.toLowerCase();
       return haystack.includes(query);
     });
 
@@ -229,8 +242,13 @@
       empty.textContent = L("没有找到匹配的工具", "No matching tools found");
       toolsListEl.appendChild(empty);
     } else {
-      const uniqueCategories = [...new Set(filtered.map((item) => item.category || "apps"))];
-      const useGroups = allTools.length > 4 && uniqueCategories.length > 1;
+      const categoryOrder = (config.categories || []).map((cat) => cat.id);
+      const uniqueCategories = [...new Set(filtered.map((item) => item.category || "apps"))].sort((a, b) => {
+        const ia = categoryOrder.indexOf(a);
+        const ib = categoryOrder.indexOf(b);
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      });
+      const useGroups = uniqueCategories.length > 0;
 
       if (!useGroups) {
         const grid = document.createElement("div");

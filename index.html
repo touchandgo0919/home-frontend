@@ -1240,6 +1240,18 @@
             </div>
 
             <div class="menu-section">
+              <button class="menu-item" id="upgradeProBtn" type="button" role="menuitem">
+                <span class="menu-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l2.6 5.3 5.9.9-4.3 4.2 1 5.9L12 16.5 6.8 19.3l1-5.9-4.3-4.2 5.9-.9L12 3Z"></path>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <span class="menu-item-title">Home Pro</span>
+                  <span class="menu-item-desc">¥69.9 / $9.9 年付 · 支持优惠码</span>
+                </span>
+              </button>
+
               <button class="menu-item" id="dataToolsBtn" type="button" role="menuitem">
                 <span class="menu-item-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1670,6 +1682,8 @@
       if (editLabel) editLabel.textContent = editText;
       else editToggle.textContent = editText;
       adminLink.style.display = authState.authenticated && canOpenAdmin() ? "flex" : "none";
+      const upgradeProBtn = document.getElementById("upgradeProBtn");
+      if (upgradeProBtn) upgradeProBtn.style.display = authState.authenticated ? "flex" : "none";
       document.getElementById("dataToolsBtn").style.display = authState.authenticated ? "flex" : "none";
       logoutBtn.style.display = authState.authenticated || hasToken ? "flex" : "none";
       document.body.dataset.editing = authState.authenticated && authState.editMode ? "true" : "false";
@@ -2563,5 +2577,6 @@
   <script src="/assets/js/data-tools.js"></script>
   <script src="/assets/js/pro-tools.js"></script>
   <script src="/assets/js/planner.js"></script>
+  <script src="/assets/js/billing.js"></script>
 </body>
 </html>

@@ -305,8 +305,31 @@
     .token-created input { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--input-bg); color: var(--text); padding: 0 10px; }
     .token-status { min-height: 18px; margin: 0; padding: 0 14px 12px; color: var(--muted); }
     .token-status.bad { color: var(--danger); }
+    .discount-control {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px 110px;
+      align-items: center;
+      gap: 8px;
+    }
+    .discount-control .btn { min-width: 0; padding: 0; height: 38px; }
+    .discount-control input[type="range"] { width: 100%; height: 22px; padding: 0; accent-color: var(--accent); cursor: pointer; }
+    .discount-preview {
+      padding: 10px 12px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+      border-radius: var(--radius);
+      background: var(--active-row);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 680;
+    }
+    .badge.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); color: var(--ok); }
+    .badge.accent { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); color: var(--accent); }
+    .badge.bad { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); color: var(--danger); }
+    .row-actions { flex-wrap: wrap; justify-content: flex-end; }
 
     @media (max-width: 900px) {
+      .discount-control { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+      .discount-control select { grid-column: 1 / -1; }
       .settings-grid { grid-template-columns: 1fr; }
       .tab-panel { padding-inline: 12px; }
       .topbar { align-items: flex-start; flex-direction: column; padding-inline: 12px; }
@@ -377,6 +400,77 @@
         </div>
         <div id="tenantList" class="list"></div>
       </section>
+      <section id="couponAdmin" class="panel" hidden>
+        <div class="panel-head">
+          <h2>Pro 优惠码管理（5%–100% OFF · 步长 5%）</h2>
+          <span id="couponCount" class="count">0 个优惠码</span>
+        </div>
+        <p class="panel-note">固定年付定价：USD $9.90 / 年、CNY ¥69.90 / 年。可创建 5%–100% OFF 优惠码（每次调整 5%）；100% OFF 优惠码可供用户免费兑换并立即自动解锁 Pro 365 天。</p>
+        <form id="couponForm" class="form">
+          <input type="hidden" name="id">
+          <label class="field span-4">
+            <span>优惠码（3–32 位字母/数字/-/_）</span>
+            <div class="input-action">
+              <input name="code" required maxlength="32" placeholder="例如：PRO2026" style="text-transform:uppercase">
+              <button id="randomCouponBtn" class="btn" type="button">随机</button>
+            </div>
+          </label>
+          <label class="field span-8">
+            <span>折扣比例（5%–100% OFF，每次调整 5%）</span>
+            <div class="discount-control">
+              <button id="discountMinusBtn" class="btn" type="button" aria-label="减少 5%">-5%</button>
+              <input id="discountRange" type="range" min="5" max="100" step="5" value="20" aria-label="折扣滑块">
+              <button id="discountPlusBtn" class="btn" type="button" aria-label="增加 5%">+5%</button>
+              <select id="discountSelect" name="discount_percent" aria-label="折扣百分比"></select>
+            </div>
+          </label>
+          <div class="field span-12">
+            <div id="discountPreview" class="discount-preview">折后价格预览：CNY ¥55.92 / 年 · USD $7.92 / 年</div>
+          </div>
+          <label class="field span-3">
+            <span>适用币种</span>
+            <select name="currency">
+              <option value="ALL">通用（CNY + USD）</option>
+              <option value="CNY">仅 CNY（¥69.9）</option>
+              <option value="USD">仅 USD（$9.9）</option>
+            </select>
+          </label>
+          <label class="field span-3">
+            <span>使用次数上限（留空不限）</span>
+            <input name="max_redemptions" type="number" min="1" max="1000000" placeholder="不限">
+          </label>
+          <label class="field span-3">
+            <span>过期日期（留空永久）</span>
+            <input name="expires_date" type="date">
+          </label>
+          <label class="field span-3">
+            <span>状态</span>
+            <select name="active">
+              <option value="1">启用</option>
+              <option value="0">停用</option>
+            </select>
+          </label>
+          <label class="field span-8">
+            <span>备注（可选）</span>
+            <input name="note" maxlength="200" placeholder="例如：首发 8 折活动 / 内测免费体验码">
+          </label>
+          <div class="form-actions span-4">
+            <button id="resetCouponBtn" class="btn ghost" type="button">新建</button>
+            <button id="saveCouponBtn" class="btn primary" type="submit">创建优惠码</button>
+          </div>
+        </form>
+        <p id="couponStatus" class="token-status" role="status"></p>
+        <div id="couponList" class="list"></div>
+      </section>
+      <section id="orderAdmin" class="panel" hidden>
+        <div class="panel-head">
+          <h2>Pro 订单与解锁管理</h2>
+          <span id="orderCount" class="count">0 笔订单</span>
+        </div>
+        <p class="panel-note">100% OFF 优惠码与 Stripe 支付会自动解锁；人工收款订单可在此一键确认收款并自动延长 365 天 Pro 权益，或退款回收权益。</p>
+        <p id="orderStatus" class="token-status" role="status"></p>
+        <div id="orderList" class="list"></div>
+      </section>
       <section id="myTokenAdmin" class="panel" hidden>
         <div class="panel-head">
           <h2>我的账号与 Token</h2>
@@ -411,7 +505,7 @@
 
   <script src="/config.js"></script>
   <script>
-    const state = { tenants: [], tokens: [], identities: [], googleClientId: "", role: "", tenant: null };
+    const state = { tenants: [], tokens: [], identities: [], coupons: [], orders: [], googleClientId: "", role: "", tenant: null };
     const tokenInput = document.getElementById("tokenInput");
     const loginBtn = document.getElementById("loginBtn");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -607,7 +701,7 @@
     async function load() {
       setStatus("加载中");
       if (state.role === "platform") {
-        await Promise.all([loadTenants(), loadTokens(), loadIdentities()]);
+        await Promise.all([loadTenants(), loadTokens(), loadIdentities(), loadCoupons(), loadOrders()]);
       } else if (state.role === "admin") {
         await Promise.all([loadTokens(), loadIdentities()]);
       }
@@ -678,10 +772,22 @@
       state.googleClientId = String(body.google_client_id || window.HOME_CONFIG?.GOOGLE_CLIENT_ID || "").trim();
     }
 
+    async function loadCoupons() {
+      const body = await api("billing/admin/coupons").catch(() => ({ data: [] }));
+      state.coupons = body.data || [];
+    }
+
+    async function loadOrders() {
+      const body = await api("billing/admin/orders").catch(() => ({ data: [] }));
+      state.orders = body.data || [];
+    }
+
     function render() {
       renderToolbar();
       renderTabs();
       renderTenantAdmin();
+      renderCouponAdmin();
+      renderOrderAdmin();
       renderMyTokenAdmin();
     }
 
@@ -977,6 +1083,319 @@
       renderGoogleIdentities();
     }
 
+    const couponForm = document.getElementById("couponForm");
+    const discountRange = document.getElementById("discountRange");
+    const discountSelect = document.getElementById("discountSelect");
+    const discountPreview = document.getElementById("discountPreview");
+
+    for (let pct = 5; pct <= 100; pct += 5) {
+      const option = document.createElement("option");
+      option.value = String(pct);
+      option.textContent = `${pct}% OFF`;
+      discountSelect.appendChild(option);
+    }
+
+    function fmtCents(cents, currency) {
+      return `${currency === "USD" ? "$" : "¥"}${(Number(cents || 0) / 100).toFixed(2)}`;
+    }
+
+    function setCouponStatus(message, isError = false) {
+      const el = document.getElementById("couponStatus");
+      el.textContent = message;
+      el.className = isError ? "token-status bad" : "token-status";
+    }
+
+    function setOrderStatus(message, isError = false) {
+      const el = document.getElementById("orderStatus");
+      el.textContent = message;
+      el.className = isError ? "token-status bad" : "token-status";
+    }
+
+    function syncDiscount(value) {
+      const clamped = Math.max(5, Math.min(100, Math.round(Number(value || 20) / 5) * 5));
+      discountRange.value = String(clamped);
+      discountSelect.value = String(clamped);
+      const cnyFinal = Math.round((6990 * (100 - clamped)) / 100);
+      const usdFinal = Math.round((990 * (100 - clamped)) / 100);
+      const suffix = clamped === 100 ? "（免费兑换 · 立即自动解锁 365 天 Pro）" : "";
+      discountPreview.textContent = `折后价格预览（${clamped}% OFF）：CNY ¥69.90 → ${fmtCents(cnyFinal, "CNY")} / 年 · USD $9.90 → ${fmtCents(usdFinal, "USD")} / 年${suffix}`;
+    }
+
+    function generateCouponCode() {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      return `PRO-${[...bytes].map((b) => alphabet[b % alphabet.length]).join("")}`;
+    }
+
+    function resetCouponForm() {
+      couponForm.reset();
+      couponForm.elements.id.value = "";
+      couponForm.elements.code.readOnly = false;
+      couponForm.elements.currency.value = "ALL";
+      couponForm.elements.active.value = "1";
+      document.getElementById("saveCouponBtn").textContent = "创建优惠码";
+      syncDiscount(20);
+    }
+
+    function fillCouponForm(item) {
+      couponForm.elements.id.value = String(item.id);
+      couponForm.elements.code.value = item.code;
+      couponForm.elements.code.readOnly = true;
+      couponForm.elements.currency.value = item.currency || "ALL";
+      couponForm.elements.max_redemptions.value = item.max_redemptions == null ? "" : String(item.max_redemptions);
+      couponForm.elements.expires_date.value = item.expires_at ? new Date(item.expires_at).toISOString().slice(0, 10) : "";
+      couponForm.elements.active.value = item.active ? "1" : "0";
+      couponForm.elements.note.value = item.note || "";
+      document.getElementById("saveCouponBtn").textContent = "保存修改";
+      syncDiscount(item.discount_percent);
+      couponForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderCouponAdmin() {
+      const panel = document.getElementById("couponAdmin");
+      panel.hidden = state.role !== "platform";
+      if (panel.hidden) return;
+      document.getElementById("couponCount").textContent = `${state.coupons.length} 个优惠码`;
+      const root = document.getElementById("couponList");
+      root.replaceChildren();
+      for (const item of state.coupons) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const marker = document.createElement("span");
+        marker.className = "handle";
+        marker.textContent = "%";
+
+        const details = document.createElement("span");
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = item.code;
+
+        const offBadge = document.createElement("span");
+        offBadge.className = "badge accent";
+        offBadge.textContent = `${item.discount_percent}% OFF`;
+        title.append(offBadge);
+
+        const curBadge = document.createElement("span");
+        curBadge.className = "badge";
+        curBadge.textContent = item.currency === "ALL" ? "CNY+USD" : item.currency;
+        title.append(curBadge);
+
+        const expired = item.expires_at !== null && item.expires_at <= Date.now();
+        const stBadge = document.createElement("span");
+        stBadge.className = `badge ${!item.active || expired ? "bad" : "ok"}`;
+        stBadge.textContent = !item.active ? "已停用" : expired ? "已过期" : "启用中";
+        title.append(stBadge);
+
+        const cnyFinal = fmtCents(Math.round((6990 * (100 - item.discount_percent)) / 100), "CNY");
+        const usdFinal = fmtCents(Math.round((990 * (100 - item.discount_percent)) / 100), "USD");
+        const usageText = `已用 ${item.redeemed_count}/${item.max_redemptions == null ? "∞" : item.max_redemptions}`;
+        const expText = item.expires_at ? `到期 ${new Date(item.expires_at).toLocaleDateString()}` : "永久有效";
+        const sub = document.createElement("div");
+        sub.className = "sub";
+        sub.textContent = `${cnyFinal} / ${usdFinal} · ${usageText} · ${expText}${item.note ? ` · ${item.note}` : ""}`;
+        details.append(title, sub);
+
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "btn";
+        copyBtn.type = "button";
+        copyBtn.textContent = "复制";
+        copyBtn.onclick = async () => {
+          await copyText(item.code);
+          setCouponStatus(`已复制优惠码：${item.code}`);
+        };
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn";
+        editBtn.type = "button";
+        editBtn.textContent = "编辑";
+        editBtn.onclick = () => fillCouponForm(item);
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.className = "btn";
+        toggleBtn.type = "button";
+        toggleBtn.textContent = item.active ? "停用" : "启用";
+        toggleBtn.onclick = async () => {
+          try {
+            await api(`billing/admin/coupons/${item.id}`, {
+              method: "PUT",
+              body: JSON.stringify({ active: item.active ? 0 : 1 }),
+            });
+            await loadCoupons();
+            renderCouponAdmin();
+            setCouponStatus(`优惠码 ${item.code} 已${item.active ? "停用" : "启用"}。`);
+          } catch (error) {
+            setCouponStatus(error.message || "操作失败", true);
+          }
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn danger";
+        delBtn.type = "button";
+        delBtn.textContent = "删除";
+        delBtn.onclick = async () => {
+          if (!window.confirm(`确定删除优惠码「${item.code}」吗？`)) return;
+          try {
+            await api(`billing/admin/coupons/${item.id}`, { method: "DELETE" });
+            if (couponForm.elements.id.value === String(item.id)) resetCouponForm();
+            await loadCoupons();
+            renderCouponAdmin();
+            setCouponStatus(`已删除优惠码 ${item.code}。`);
+          } catch (error) {
+            setCouponStatus(error.message || "删除失败", true);
+          }
+        };
+
+        actions.append(copyBtn, editBtn, toggleBtn, delBtn);
+        row.append(marker, details, actions);
+        root.append(row);
+      }
+      if (!state.coupons.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "暂无优惠码，请在上方创建（支持 5%–100% OFF，每次调整 5%）。";
+        root.append(empty);
+      }
+    }
+
+    function renderOrderAdmin() {
+      const panel = document.getElementById("orderAdmin");
+      panel.hidden = state.role !== "platform";
+      if (panel.hidden) return;
+      document.getElementById("orderCount").textContent = `${state.orders.length} 笔订单`;
+      const root = document.getElementById("orderList");
+      root.replaceChildren();
+      const labels = { pending: "待确认", paid: "已解锁", refunded: "已退款", canceled: "已取消", expired: "已过期" };
+      for (const item of state.orders) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const marker = document.createElement("span");
+        marker.className = "handle";
+        marker.textContent = "★";
+
+        const details = document.createElement("span");
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = `${item.id} · ${item.tenant_name} (#${item.tenant_id})`;
+
+        const st = document.createElement("span");
+        st.className = `badge ${item.status === "paid" ? "ok" : item.status === "pending" ? "accent" : "bad"}`;
+        st.textContent = labels[item.status] || item.status;
+        title.append(st);
+
+        const sub = document.createElement("div");
+        sub.className = "sub";
+        const pricePart = `${fmtCents(item.final_amount, item.currency)}${item.coupon_code ? `（原价 ${fmtCents(item.base_amount, item.currency)} · 优惠码 ${item.coupon_code} ${item.discount_percent}% OFF）` : ""}`;
+        const expPart = item.entitlement_expires_at ? ` · Pro 至 ${new Date(item.entitlement_expires_at).toLocaleDateString()}` : "";
+        sub.textContent = `${pricePart} · ${item.provider} · ${new Date(item.created_at).toLocaleString()}${expPart}`;
+        details.append(title, sub);
+
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        if (item.status === "pending") {
+          const confirmBtn = document.createElement("button");
+          confirmBtn.className = "btn primary";
+          confirmBtn.type = "button";
+          confirmBtn.textContent = "确认收款解锁";
+          confirmBtn.onclick = async () => {
+            if (!window.confirm(`确认订单 ${item.id} 已收款 ${fmtCents(item.final_amount, item.currency)}，并为「${item.tenant_name}」解锁 365 天 Pro？`)) return;
+            try {
+              await api(`billing/admin/orders/${item.id}/confirm`, { method: "POST", body: "{}" });
+              await Promise.all([loadOrders(), loadCoupons()]);
+              renderOrderAdmin();
+              renderCouponAdmin();
+              setOrderStatus(`订单 ${item.id} 已确认，Pro 权益已解锁！`);
+            } catch (error) {
+              setOrderStatus(error.message || "确认失败", true);
+            }
+          };
+          const cancelBtn = document.createElement("button");
+          cancelBtn.className = "btn";
+          cancelBtn.type = "button";
+          cancelBtn.textContent = "取消";
+          cancelBtn.onclick = async () => {
+            try {
+              await api(`billing/admin/orders/${item.id}/cancel`, { method: "POST", body: "{}" });
+              await loadOrders();
+              renderOrderAdmin();
+              setOrderStatus(`订单 ${item.id} 已取消。`);
+            } catch (error) {
+              setOrderStatus(error.message || "取消失败", true);
+            }
+          };
+          actions.append(confirmBtn, cancelBtn);
+        } else if (item.status === "paid") {
+          const refundBtn = document.createElement("button");
+          refundBtn.className = "btn danger";
+          refundBtn.type = "button";
+          refundBtn.textContent = "退款回收";
+          refundBtn.onclick = async () => {
+            if (!window.confirm(`将订单 ${item.id} 标记为已退款，并立即回收「${item.tenant_name}」的 Pro 权益？`)) return;
+            try {
+              await api(`billing/admin/orders/${item.id}/refund`, { method: "POST", body: "{}" });
+              await loadOrders();
+              renderOrderAdmin();
+              setOrderStatus(`订单 ${item.id} 已退款并回收 Pro 权益。`);
+            } catch (error) {
+              setOrderStatus(error.message || "操作失败", true);
+            }
+          };
+          actions.append(refundBtn);
+        }
+        row.append(marker, details, actions);
+        root.append(row);
+      }
+      if (!state.orders.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "暂无 Pro 订单。";
+        root.append(empty);
+      }
+    }
+
+    discountRange.addEventListener("input", () => syncDiscount(discountRange.value));
+    discountSelect.addEventListener("change", () => syncDiscount(discountSelect.value));
+    document.getElementById("discountMinusBtn").addEventListener("click", () => syncDiscount(Number(discountRange.value) - 5));
+    document.getElementById("discountPlusBtn").addEventListener("click", () => syncDiscount(Number(discountRange.value) + 5));
+    document.getElementById("randomCouponBtn").addEventListener("click", () => {
+      if (couponForm.elements.code.readOnly) resetCouponForm();
+      couponForm.elements.code.value = generateCouponCode();
+    });
+    document.getElementById("resetCouponBtn").addEventListener("click", resetCouponForm);
+
+    couponForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const id = couponForm.elements.id.value;
+      const maxRaw = couponForm.elements.max_redemptions.value.trim();
+      const expRaw = couponForm.elements.expires_date.value;
+      const payload = {
+        code: couponForm.elements.code.value.trim().toUpperCase(),
+        discount_percent: Number(discountSelect.value),
+        currency: couponForm.elements.currency.value,
+        max_redemptions: maxRaw ? Number(maxRaw) : null,
+        expires_at: expRaw ? new Date(`${expRaw}T23:59:59`).getTime() : null,
+        active: couponForm.elements.active.value === "1" ? 1 : 0,
+        note: couponForm.elements.note.value.trim(),
+      };
+      try {
+        if (id) {
+          await api(`billing/admin/coupons/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+          setCouponStatus(`已更新优惠码 ${payload.code}（${payload.discount_percent}% OFF）。`);
+        } else {
+          await api("billing/admin/coupons", { method: "POST", body: JSON.stringify(payload) });
+          setCouponStatus(`已创建优惠码 ${payload.code}（${payload.discount_percent}% OFF）。`);
+        }
+        resetCouponForm();
+        await loadCoupons();
+        renderCouponAdmin();
+      } catch (error) {
+        setCouponStatus(error.message || "保存优惠码失败", true);
+      }
+    });
+
     tenantForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const tenantId = tenantForm.elements.id.value;
@@ -1047,6 +1466,7 @@
 
     applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
     resetTenantForm();
+    resetCouponForm();
     render();
     restoreSession().catch((error) => {
       if (error.status === 401) {

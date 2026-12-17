@@ -41,3 +41,26 @@
 .planner-list s {color:var(--muted)}
 .planner .data-status:not(:empty) {margin-top:12px}
 @media(max-width:520px){.planner {padding:14px}.planner form select {flex-basis:100%}.planner-list .data-row>span{min-width:65%}}
+.billing-dialog {width:min(620px,calc(100vw - 24px))}
+.billing-plans {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.billing-plan-card {display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;transition:border-color 140ms ease,background 140ms ease}
+.billing-plan-card.active {border-color:var(--accent);background:var(--accent-soft)}
+.billing-plan-label {font-size:12.5px;font-weight:700;color:var(--muted)}
+.billing-plan-price {font-size:24px;font-weight:820;line-height:1.2;color:var(--text)}
+.billing-plan-card small {font-size:12px;color:var(--muted)}
+.billing-coupon-row {display:flex;gap:8px;margin:14px 0}
+.billing-coupon-row input {flex:1;min-width:0;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;text-transform:uppercase;letter-spacing:.04em}
+.billing-summary {padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.billing-summary-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.billing-amount-wrap {display:inline-flex;align-items:center;gap:8px}
+.billing-orig-price {color:var(--muted);font-size:13.5px}
+.billing-off-pill {padding:2px 8px;border-radius:999px;background:rgba(22,163,163,.16);color:var(--accent-2);font-size:11.5px;font-weight:780}
+.billing-final-price {font-size:22px;font-weight:820;color:var(--accent)}
+.billing-dialog .billing-cta {width:100%;padding:11px 16px;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:760;border-radius:9px}
+.billing-manual-box {margin-top:14px;padding:14px 16px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
+.billing-manual-box strong {display:block;margin-bottom:6px}
+.billing-manual-box p {margin:0 0 10px;font-size:13px;line-height:1.6}
+.billing-guide-actions {display:flex;gap:8px;flex-wrap:wrap}
+.billing-section-title {margin:18px 0 6px;font-size:14px;color:var(--muted)}
+.billing-orders {max-height:180px;overflow:auto}
+@media(max-width:520px){.billing-plans{grid-template-columns:1fr}.billing-coupon-row{flex-wrap:wrap}.billing-coupon-row input{flex-basis:100%}}

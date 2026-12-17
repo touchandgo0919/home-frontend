@@ -6,10 +6,338 @@
     <link rel="icon" type="image/svg+xml" href="./logo.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>BlueLock — iPhone 蓝牙离身自动锁屏控制台</title>
-    <script type="module" crossorigin src="/bluelock/assets/index-CD2x9KgZ.js"></script>
-    <link rel="stylesheet" crossorigin href="/bluelock/assets/index-CZ5bnlGr.css">
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("nav-theme");
+          const dark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+          document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+        } catch {}
+      })();
+    </script>
+    <style id="bluelockGateStyle">
+      :root {
+        --g-bg: #f6f8fb;
+        --g-surface: #ffffff;
+        --g-text: #101828;
+        --g-muted: #667085;
+        --g-border: #e4e9f2;
+        --g-accent: #2f6bff;
+        --g-danger: #d92d20;
+      }
+      [data-theme="dark"] {
+        --g-bg: #0f1724;
+        --g-surface: #151f2e;
+        --g-text: #edf2f7;
+        --g-muted: #aab6c5;
+        --g-border: #263446;
+        --g-accent: #75a1ff;
+        --g-danger: #ff7a70;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--g-bg);
+        color: var(--g-text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      #bluelockGate {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .gate-card {
+        width: min(440px, 100%);
+        padding: 30px 26px;
+        border: 1px solid var(--g-border);
+        border-radius: 16px;
+        background: var(--g-surface);
+        box-shadow: 0 18px 46px rgba(15, 23, 42, 0.12);
+        text-align: center;
+      }
+      .gate-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .gate-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        display: block;
+      }
+      .gate-pro {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #2f6bff, #6366f1);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 780;
+        letter-spacing: 0.04em;
+      }
+      .gate-card h1 {
+        margin: 6px 0 8px;
+        font-size: 20px;
+        line-height: 1.3;
+      }
+      .gate-card p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--g-muted);
+      }
+      .gate-spinner {
+        width: 30px;
+        height: 30px;
+        margin: 14px auto;
+        border: 3px solid var(--g-border);
+        border-top-color: var(--g-accent);
+        border-radius: 50%;
+        animation: gate-spin 700ms linear infinite;
+      }
+      @keyframes gate-spin { to { transform: rotate(360deg); } }
+      .gate-form {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0 10px;
+      }
+      .gate-form input {
+        flex: 1;
+        min-width: 0;
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--g-border);
+        border-radius: 9px;
+        background: var(--g-bg);
+        color: var(--g-text);
+        font: inherit;
+        outline: 0;
+      }
+      .gate-form input:focus {
+        border-color: var(--g-accent);
+      }
+      .gate-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--g-border);
+        border-radius: 9px;
+        background: var(--g-surface);
+        color: var(--g-text);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 680;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .gate-btn.primary {
+        border-color: var(--g-accent);
+        background: var(--g-accent);
+        color: #fff;
+      }
+      .gate-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .gate-error {
+        min-height: 20px;
+        margin: 6px 0 0;
+        color: var(--g-danger);
+        font-size: 13px;
+      }
+    </style>
   </head>
   <body>
+    <div id="bluelockGate" role="status" aria-live="polite">
+      <div class="gate-card" id="gateCard">
+        <div class="gate-head">
+          <img class="gate-logo" src="./logo.svg" alt="BlueLock" />
+          <span class="gate-pro">PRO</span>
+        </div>
+        <div class="gate-spinner" aria-hidden="true"></div>
+        <p id="gateCheckingText">正在校验登录状态与 Pro 权益…</p>
+      </div>
+    </div>
     <div id="root"></div>
+
+    <script src="/config.js"></script>
+    <script>
+      (() => {
+        const choice = localStorage.getItem("nav-language");
+        const lang = choice === "en" || choice === "zh" ? choice : /^zh/i.test(navigator.language) ? "zh" : "en";
+        const L = (zh, en) => (lang === "en" ? en : zh);
+        document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+        const checkingText = document.getElementById("gateCheckingText");
+        if (checkingText) checkingText.textContent = L("正在校验登录状态与 Pro 权益…", "Checking sign-in and Pro access…");
+
+        const apiBaseUrl = String(window.HOME_CONFIG?.API_BASE_URL || "").replace(/\/+$/, "");
+        const apiUrl = (path) => `${apiBaseUrl}/api/${String(path).replace(/^\/+/, "")}`;
+        const tokenExpiryKey = "nav-token-expires-at";
+        const gate = document.getElementById("bluelockGate");
+        const gateCard = document.getElementById("gateCard");
+
+        function clearToken() {
+          localStorage.removeItem("nav-visible-token");
+          localStorage.removeItem(tokenExpiryKey);
+          localStorage.removeItem("nav-cached-data");
+        }
+
+        function saveToken(token) {
+          const expiry = new Date();
+          expiry.setFullYear(expiry.getFullYear() + 99);
+          localStorage.setItem("nav-visible-token", token);
+          localStorage.setItem(tokenExpiryKey, String(expiry.getTime()));
+        }
+
+        function readToken() {
+          const value = localStorage.getItem("nav-visible-token") || "";
+          if (!value) return "";
+          const expiresAt = Number(localStorage.getItem(tokenExpiryKey));
+          if (expiresAt && Date.now() >= expiresAt) {
+            clearToken();
+            return "";
+          }
+          return value;
+        }
+
+        function mountBlueLockApp() {
+          gate?.remove();
+          document.getElementById("bluelockGateStyle")?.remove();
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.crossOrigin = "";
+          link.href = "/bluelock/assets/index-CZ5bnlGr.css";
+          document.head.appendChild(link);
+
+          const script = document.createElement("script");
+          script.type = "module";
+          script.crossOrigin = "";
+          script.src = "/bluelock/assets/index-CD2x9KgZ.js";
+          document.head.appendChild(script);
+        }
+
+        function renderLogin(errorMsg = "") {
+          gateCard.innerHTML = `
+            <div class="gate-head">
+              <img class="gate-logo" src="./logo.svg" alt="BlueLock" />
+              <span class="gate-pro">PRO</span>
+            </div>
+            <h1>${L("登录以使用 BlueLock", "Sign in to use BlueLock")}</h1>
+            <p>${L("BlueLock 为 Pro 专属工具，请先登录已开通 Pro 权益的导航账号。", "BlueLock is a Pro tool. Sign in with an account that has Pro access.")}</p>
+            <form class="gate-form" id="gateLoginForm">
+              <input id="gateTokenInput" type="password" autocomplete="current-password" placeholder="${L("输入访问 Token", "Enter access Token")}" required />
+              <button class="gate-btn primary" type="submit">${L("登录", "Sign in")}</button>
+            </form>
+            <div class="gate-error" id="gateError"></div>
+            <div class="gate-actions">
+              <a class="gate-btn" href="/">${L("前往首页登录（支持 Google）", "Sign in on Home (Google supported)")}</a>
+            </div>
+          `;
+          const errEl = document.getElementById("gateError");
+          if (errorMsg) errEl.textContent = errorMsg;
+          document.getElementById("gateLoginForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const token = document.getElementById("gateTokenInput").value.trim();
+            if (!token) return;
+            errEl.textContent = "";
+            try {
+              const res = await fetch(apiUrl("auth/token"), {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ token }),
+              });
+              const body = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(body.error || L("登录失败，请检查 Token。", "Sign-in failed. Check your Token."));
+              clearToken();
+              saveToken(token);
+              await verifyAccess();
+            } catch (err) {
+              errEl.textContent = err.message || L("登录失败", "Sign-in failed");
+            }
+          });
+        }
+
+        function renderUpgrade() {
+          gateCard.innerHTML = `
+            <div class="gate-head">
+              <img class="gate-logo" src="./logo.svg" alt="BlueLock" />
+              <span class="gate-pro">PRO</span>
+            </div>
+            <h1>${L("BlueLock 为 Pro 专属工具", "BlueLock requires Pro")}</h1>
+            <p>${L("当前账号为免费版，暂未开通 Pro 权益。升级 Home Pro（¥69.9 / $9.9 年付，支持优惠码兑换）即可立即解锁 BlueLock、失效链接检测与 35 天自动备份。", "Your current account is on the free plan. Upgrade to Home Pro ($9.9 / ¥69.9 per year, coupons supported) to unlock BlueLock, Link Checker, and 35-day automatic backups.")}</p>
+            <div class="gate-actions">
+              <a class="gate-btn primary" href="/?upgrade=pro">${L("开通 Home Pro / 使用优惠码", "Upgrade to Home Pro")}</a>
+              <a class="gate-btn" href="/">${L("返回我的导航", "Back to My Navigation")}</a>
+              <button class="gate-btn" id="gateSwitchBtn" type="button">${L("切换账号", "Switch account")}</button>
+            </div>
+          `;
+          document.getElementById("gateSwitchBtn").addEventListener("click", () => {
+            clearToken();
+            renderLogin();
+          });
+        }
+
+        function renderRetry(message) {
+          gateCard.innerHTML = `
+            <div class="gate-head">
+              <img class="gate-logo" src="./logo.svg" alt="BlueLock" />
+              <span class="gate-pro">PRO</span>
+            </div>
+            <h1>${L("暂时无法校验 Pro 权益", "Unable to verify Pro access")}</h1>
+            <p>${message}</p>
+            <div class="gate-actions">
+              <button class="gate-btn primary" id="gateRetryBtn" type="button">${L("重试", "Retry")}</button>
+              <a class="gate-btn" href="/">${L("返回我的导航", "Back to My Navigation")}</a>
+            </div>
+          `;
+          document.getElementById("gateRetryBtn").addEventListener("click", verifyAccess);
+        }
+
+        async function verifyAccess() {
+          const token = readToken();
+          if (!token) {
+            renderLogin();
+            return;
+          }
+          try {
+            const response = await fetch(apiUrl("pro/status"), {
+              headers: {
+                accept: "application/json",
+                authorization: `Bearer ${token}`,
+              },
+            });
+            if (response.status === 401) {
+              clearToken();
+              renderLogin(L("登录凭据已失效，请重新登录。", "Your sign-in has expired. Please sign in again."));
+              return;
+            }
+            if (!response.ok) {
+              throw new Error(L("服务暂时繁忙，请稍后重试。", "Service is temporarily busy. Please retry."));
+            }
+            const body = await response.json();
+            if (body?.active === true) {
+              mountBlueLockApp();
+            } else {
+              renderUpgrade();
+            }
+          } catch (error) {
+            renderRetry(error.message || L("请检查网络连接后重试。", "Check your network connection and retry."));
+          }
+        }
+
+        verifyAccess();
+      })();
+    </script>
   </body>
 </html>

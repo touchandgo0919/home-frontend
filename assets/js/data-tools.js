@@ -119,7 +119,17 @@
   for(const [type,items] of [['categories',data.categories],['bookmarks',data.bookmarks]])for(const item of items){const row=el('div',undefined,{className:'data-row'});row.append(el('span',(type==='categories'?L('分组：','Collection: '):'')+(item.name||item.title)),el('small',new Date(item.deleted_at).toLocaleDateString()),button(L('恢复','Restore'),async()=>{await api('trash/restore',{type,id:item.id});await app().reload();await trash();status.textContent=L('已恢复。','Restored.');}));body.append(row);}
   if(!data.categories.length&&!data.bookmarks.length)notice(L('回收站为空。','Trash is empty.'));status.textContent='';
  }
- async function backups(force=false){reset();notice(L('每天北京时间 03:00 自动备份，保留 35 天。下载包含本账号的收藏、备忘录和待办，预览恢复仅合并分组和书签。','Daily backups at 03:00 Asia/Shanghai, retained for 35 days. Downloads include your bookmarks, notes and tasks. Restore merges only bookmarks and collections.'));
+ async function backups(force=false){
+  reset();
+  const access=await api('pro/status');
+  if(!access.active){
+   const intro=el('div',undefined,{className:'pro-intro'});
+   intro.append(el('strong',L('数据备份（Pro 专属）','Data backups (Pro)')),el('p',L('35 天自动备份、快照下载与预览恢复为 Pro 专属功能，当前仅开放内测。免费版可随时使用“导出”手动保存 JSON 或 HTML 备份。','Daily 35-day automatic backups and snapshot recovery require Pro (preview only). Free accounts can use Export anytime for local JSON or HTML backups.')));
+   body.append(intro,button(L('开通 Home Pro / 使用优惠码','Upgrade to Home Pro / Redeem coupon'),()=>{dialog.close();window.HomeBilling?.open();}),button(L('前往免费导出','Go to free Export'),exports));
+   status.textContent='';
+   return;
+  }
+  notice(L('每天北京时间 03:00 自动备份，保留 35 天。下载包含本账号的收藏、备忘录和待办，预览恢复仅合并分组和书签。','Daily backups at 03:00 Asia/Shanghai, retained for 35 days. Downloads include your bookmarks, notes and tasks. Restore merges only bookmarks and collections.'));
   const data=await getBackupList(force);
   body.append(button(L('刷新','Refresh'),async()=>{await backups(true);status.textContent=L('已更新。','Updated.');}));
   if(app().role()==='platform')body.append(button(L('立即备份','Back up now'),async()=>{await api('backups/run',{});await backups(true);status.textContent=L('备份完成。','Backup completed.');}));
@@ -139,9 +149,9 @@
   card.append(el('p',L('电脑上用手机微信扫一扫；手机上可截图后在微信中识别。','Scan with WeChat on another device. On a phone, take a screenshot and recognize it in WeChat.')));
   body.append(card);
  }
- for(const [name,fn] of [[L('导出','Export'),exports],[L('导入','Import'),imports],[L('回收站','Trash'),trash],[L('自动备份','Backups'),backups],[L('Pro 整理','Pro tools'),async()=>{reset();await window.NavPro.render(body,status);}] ,[L('赞赏','Support'),support]])tabs.append(button(name,fn));
+ for(const [name,fn] of [[L('导出','Export'),exports],[L('导入','Import'),imports],[L('回收站','Trash'),trash],[L('书签整理','Organizer'),async()=>{reset();await window.NavPro.render(body,status,false);}],[L('失效链接 (Pro)','Link check (Pro)'),async()=>{reset();await window.NavPro.render(body,status,true);}],[L('自动备份 (Pro)','Backups (Pro)'),backups],[L('赞赏','Support'),support]])tabs.append(button(name,fn));
  const dataToolsBtn=document.getElementById('dataToolsBtn');
- const prefetchBackups=()=>{if(currentToken())getBackupList().catch(()=>{});};
+ const prefetchBackups=()=>{if(currentToken()&&app().role()==='platform')getBackupList().catch(()=>{});};
  dataToolsBtn.addEventListener('pointerenter',prefetchBackups,{once:true});
  dataToolsBtn.addEventListener('focus',prefetchBackups,{once:true});
  function openTab(fn){
