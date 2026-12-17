@@ -11,6 +11,7 @@
    * - name / nameEn: 工具名称（中文 / 英文）
    * - description / descriptionEn: 一句话说明
    * - href:          跳转地址（站内路径如 "/bluelock/" 或外部 URL）
+   * - action:        打开站内工具弹窗，替代 href
    * - newTab:        是否新标签页打开（默认 true；仅显式设为 false 时在当前页打开）
    * - external:      是否为站外链接（为 true 时显示外链箭头 ↗，默认 false）
    * - icon:          图片路径（如 "/bluelock/logo.svg"）或内置图标键名（见下方 ICONS）
@@ -21,6 +22,9 @@
    * - status:        "active"（默认）| "beta" | "soon"（soon 显示为即将上线预览位）
    */
   const ICONS = {
+    backup: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+    tasks: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m7 9 1.5 1.5L11 7.5M14 9h3M7 15h2M13 15h4"/>',
+    links: '<path d="m10 13 4-4M8 6l-2-2M5 10H2m17 4h3m-6 4 2 2M14 4l1-1a4.25 4.25 0 0 1 6 6l-4 4a4.25 4.25 0 0 1-6 0M10 20l-1 1a4.25 4.25 0 0 1-6-6l4-4a4.25 4.25 0 0 1 6 0"/>',
     extension:
       '<path d="M14 4.5a2 2 0 1 1 4 0V7h1.5A1.5 1.5 0 0 1 21 8.5V12h-1.8a2 2 0 1 0 0 4H21v3.5a1.5 1.5 0 0 1-1.5 1.5H15v-1.8a2 2 0 1 0-4 0V21H5.5A1.5 1.5 0 0 1 4 19.5V15h1.8a2 2 0 1 0 0-4H4V8.5A1.5 1.5 0 0 1 5.5 7H10V4.5a2 2 0 1 1 4 0Z"></path>',
     wrench:
@@ -50,6 +54,36 @@
       { id: "utilities", label: "实用小工具", labelEn: "Web Utilities" },
     ],
     tools: [
+      {
+        id: "notes", name: "备忘录", nameEn: "Notes",
+        description: "随手记录，关联收藏或转为待办", descriptionEn: "Link a note to a bookmark or turn it into a task",
+        action: () => window.HomePlanner.open("note"), icon: "file", iconTint: "amber",
+        badge: "Pro", category: "apps", authRequired: true,
+      },
+      {
+        id: "tasks", name: "待办事项", nameEn: "Tasks",
+        description: "安排截止日期，查看今日待办", descriptionEn: "Set due dates and see what’s due today",
+        action: () => window.HomePlanner.open("task"), icon: "tasks", iconTint: "teal",
+        badge: "Pro", category: "apps", authRequired: true,
+      },
+      {
+        id: "backups", name: "数据备份", nameEn: "Data backups",
+        description: "查看、下载和预览恢复备份", descriptionEn: "Review, download or preview a restore",
+        action: () => window.NavTools.openBackups(), icon: "backup", iconTint: "teal",
+        badge: "免费", badgeEn: "Free", category: "utilities", authRequired: true,
+      },
+      {
+        id: "links", name: "失效链接检测", nameEn: "Link checker",
+        description: "检查收藏，可筛选失效结果", descriptionEn: "Check saved links and filter missing pages",
+        action: () => window.NavTools.openPro(true), icon: "links", iconTint: "violet",
+        badge: "Pro", category: "utilities", authRequired: true,
+      },
+      {
+        id: "organize", name: "书签整理", nameEn: "Organizer",
+        description: "批量移动、标签和组合筛选", descriptionEn: "Move, tag and filter bookmarks",
+        action: () => window.NavTools.openPro(false), icon: "wrench", iconTint: "blue",
+        badge: "Pro", category: "utilities", authRequired: true,
+      },
       {
         id: "bluelock",
         domId: "bluelockLink",

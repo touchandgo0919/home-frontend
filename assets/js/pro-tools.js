@@ -22,19 +22,22 @@
     return node;
   };
 
-  async function render(root, status) {
+  async function render(root, status, linksOnly = false) {
     const access = await api('pro/status');
     root.replaceChildren();
     const intro = el('div', undefined, 'pro-intro');
-    intro.append(el('strong', access.active ? L('Pro 整理已启用', 'Pro tools are active') : L('Pro 整理', 'Pro tools')));
-    intro.append(el('p', access.active
-      ? L('批量移动、标签筛选和链接检测。原有收藏、导出及备份始终可用。', 'Bulk moves, tag filters and link checks. Your existing bookmarks, exports and backups remain available.')
-      : L('高级整理功能正在内测，暂未开放购买。现有收藏、分组、导入导出和备份继续免费。', 'Advanced tools are in preview and cannot be purchased yet. Existing bookmarks, collections, import/export and backups remain free.')));
+    intro.append(el('strong', linksOnly ? L('失效链接检测', 'Link checker') : L('Pro 工具箱', 'Pro toolbox')));
+    intro.append(el('p', !access.active
+      ? L('Pro 包含工具箱全部功能，无需单独付费。当前仅开放内测，收藏、导出和备份继续免费。', 'Pro includes all tools at no extra cost. Preview only. Bookmarks, exports and backups remain free.')
+      : linksOnly
+        ? L('选择最多 10 条书签，点击检测后服务器才会访问所选网址。每天最多新检测 100 条，结果缓存 24 小时。', 'Select up to 10 links. The server contacts them only when you run a check. Up to 100 new checks per day, cached for 24 hours.')
+        : L('Pro 已启用，工具箱全部功能均已包含。可在顶部工具箱打开备忘录和待办事项。', 'All tools are included with Pro. Find Notes and Tasks in the toolbar.')));
     root.append(intro);
 
     if (!access.active) {
       const list = el('ul', undefined, 'pro-feature-list');
-      for (const item of [L('批量移动书签到目标分组', 'Move multiple bookmarks to one collection'),
+      for (const item of [L('备忘录和待办事项，可关联书签', 'Notes and tasks linked to bookmarks'),
+        L('批量移动书签到目标分组', 'Move multiple bookmarks to one collection'),
         L('给书签添加标签并组合筛选', 'Tag bookmarks and combine filters'),
         L('检测失效链接；对受限或超时网站显示“未知”', 'Check links; restricted or timed-out sites show “unknown”')]) list.append(el('li', item));
       root.append(list);
@@ -49,6 +52,11 @@
     keyword.setAttribute('aria-label', keyword.placeholder);
     const collection = el('select'); collection.setAttribute('aria-label', L('筛选分组', 'Filter collection'));
     const tag = el('select'); tag.setAttribute('aria-label', L('筛选标签', 'Filter tag'));
+    const outcome = el('select');
+    outcome.setAttribute('aria-label', L('检测结果', 'Check results'));
+    outcome.append(option('', L('全部结果', 'All results')), option('missing', L('仅失效', 'Missing only')),
+      option('unchecked', L('本次未检测', 'Not checked this session')), option('restricted', L('访问受限', 'Restricted')),
+      option('unknown', L('无法判断', 'Unknown')), option('reachable', L('可访问', 'Reachable')), option('skipped', L('已跳过', 'Skipped')));
     const list = el('div', undefined, 'pro-list');
     const count = el('small', '', 'pro-count');
     const actions = el('div', undefined, 'pro-actions');
@@ -59,6 +67,7 @@
     const visible = () => {
       const query = keyword.value.trim().toLocaleLowerCase();
       return data.bookmarks.filter(item =>
+        (!outcome.value || (checks.get(item.id)?.status || 'unchecked') === outcome.value) &&
         (!collection.value || String(item.category_id) === collection.value) &&
         (!tag.value || item.tags.some(value => value.toLocaleLowerCase() === tag.value.toLocaleLowerCase())) &&
         (!query || `${item.title} ${item.url}`.toLocaleLowerCase().includes(query)));
@@ -130,22 +139,30 @@
       const ids = selectedIds(10);
       const result = await api('pro/links/check', 'POST', { ids });
       for (const row of result.results) checks.set(row.id, row);
+      if (linksOnly) { selected.clear(); outcome.value = ''; }
       renderList(); status.textContent = L('检测完成。失效仅表示网站返回 404/410；其他错误不会自动删除书签。', 'Checks complete. Only HTTP 404/410 is marked missing; no bookmarks are deleted.');
     }));
-    const selectVisible = button(L('选择可见项', 'Select visible'), () => {
-      for (const item of visible().slice(0, 100)) selected.add(item.id);
+    const selectVisible = button(linksOnly ? L('选前 10 条', 'Select first 10') : L('选择可见项', 'Select visible'), () => {
+      if (linksOnly) selected.clear();
+      for (const item of visible().slice(0, linksOnly ? 10 : 100)) selected.add(item.id);
       renderList();
     });
     const clear = button(L('清空选择', 'Clear selection'), () => { selected.clear(); renderList(); });
-    keyword.addEventListener('input', renderList);
-    collection.addEventListener('change', renderList);
-    tag.addEventListener('change', renderList);
+    function refilter() {
+      if (linksOnly) selected.clear();
+      renderList();
+    }
+    keyword.addEventListener('input', refilter);
+    for (const input of [collection, tag, outcome]) input.addEventListener('change', refilter);
     filters.append(keyword, collection, tag);
-    actions.append(selectVisible, clear, target, move, tagInput, addTag, removeTag, checkLinks);
+    if (linksOnly) {
+      filters.append(outcome);
+      actions.append(selectVisible, clear, checkLinks);
+    } else actions.append(selectVisible, clear, target, move, tagInput, addTag, removeTag, checkLinks);
     root.append(filters, count, list, actions);
     fillChoices(); renderList(); status.textContent = '';
 
-    if (window.homeApp.role() === 'platform') {
+    if (!linksOnly && window.homeApp.role() === 'platform') {
       const admin = el('details', undefined, 'pro-admin');
       admin.append(el('summary', L('管理员：手动开通测试账号', 'Admin: grant Pro preview access')));
       const id = el('input'); id.type = 'number'; id.min = '1'; id.placeholder = L('账号 ID', 'Account ID'); id.setAttribute('aria-label', id.placeholder);

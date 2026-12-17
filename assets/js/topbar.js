@@ -85,6 +85,24 @@
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   }
 
+  function toolControl(tool) {
+    const control = document.createElement(tool.action ? "button" : "a");
+    if (tool.action) {
+      control.type = "button";
+    } else {
+      control.href = tool.href;
+      if (tool.newTab !== false) {
+        control.target = "_blank";
+        control.rel = "noopener noreferrer";
+      }
+    }
+    control.addEventListener("click", () => {
+      closeAll();
+      tool.action?.();
+    });
+    return control;
+  }
+
   function renderPinnedSlot() {
     if (!pinnedSlot) return;
     const pinnedIds = readPinnedIds();
@@ -95,17 +113,12 @@
     pinnedSlot.hidden = pinnedTools.length === 0;
 
     for (const tool of pinnedTools) {
-      const link = document.createElement("a");
+      const link = toolControl(tool);
       const label = toolName(tool);
       link.className = `topbar-pinned-item${tool.iconTint ? ` tint-${tool.iconTint}` : ""}`;
-      link.href = tool.href;
       link.title = label;
       link.setAttribute("aria-label", label);
       link.setAttribute("data-user-content", "");
-      if (tool.newTab !== false) {
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-      }
       link.innerHTML = renderToolIcon(tool, 20);
       pinnedSlot.appendChild(link);
     }
@@ -122,17 +135,9 @@
     card.className = `tool-card${isSoon ? " is-soon" : ""}${isPinned ? " is-pinned" : ""}`;
     card.setAttribute("data-user-content", "");
 
-    const main = document.createElement(isSoon ? "div" : "a");
+    const main = isSoon ? document.createElement("div") : toolControl(tool);
     main.className = `tool-card-link${tool.linkClass ? ` ${tool.linkClass}` : ""}`;
-    if (!isSoon) {
-      if (tool.domId) main.id = tool.domId;
-      main.href = tool.href;
-      if (tool.newTab !== false) {
-        main.target = "_blank";
-        main.rel = "noopener noreferrer";
-      }
-      main.addEventListener("click", () => closeAll());
-    }
+    if (!isSoon && tool.domId) main.id = tool.domId;
 
     const iconWrapClass = `tool-card-icon${tool.iconTint ? ` tint-${tool.iconTint}` : ""}${/^(https?:\/\/|\/|\.\/)/.test(String(tool.icon || "")) ? " has-img" : ""}`;
     const extArrow = tool.external
@@ -192,8 +197,10 @@
   function renderToolsPopover(filterQuery = "") {
     if (!toolsListEl) return;
     const allTools = visibleTools();
-    const activeCount = allTools.filter((item) => item.status !== "soon").length;
-    const pinnedSet = new Set(readPinnedIds());
+    const activeTools = allTools.filter((item) => item.status !== "soon");
+    const activeCount = activeTools.length;
+    const activeIds = new Set(activeTools.map((item) => item.id));
+    const pinnedSet = new Set(readPinnedIds().filter((id) => activeIds.has(id)));
     const query = String(filterQuery || "").trim().toLowerCase();
 
     if (toolsCountBadge) {
@@ -201,7 +208,7 @@
       toolsCountBadge.hidden = activeCount === 0;
     }
     if (toolsPopoverCount) {
-      toolsPopoverCount.textContent = L(`${activeCount} 个可用`, `${activeCount} available`);
+      toolsPopoverCount.textContent = L(`${activeCount} 个工具`, `${activeCount} tools`);
     }
     if (toolsSearchWrap) {
       toolsSearchWrap.hidden = allTools.length < 6;
@@ -258,8 +265,8 @@
       toolsFooterHint.setAttribute("data-user-content", "");
       toolsFooterHint.textContent =
         pinnedSet.size > 0
-          ? L(`已固定 ${pinnedSet.size}/${maxPinned} 个到顶栏 · 支持持续扩展`, `${pinnedSet.size}/${maxPinned} pinned to top bar · Extensible`)
-          : L("支持固定常用工具到顶栏 · 预留扩展位", "Pin favorites to top bar · Extensible");
+          ? L(`已固定 ${pinnedSet.size}/${maxPinned} 个到顶栏`, `${pinnedSet.size}/${maxPinned} pinned to top bar`)
+          : L("可将常用工具固定到顶栏", "Pin favorites to the top bar");
     }
   }
 

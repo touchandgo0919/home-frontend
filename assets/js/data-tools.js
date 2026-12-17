@@ -92,6 +92,7 @@
  }
  function importEditor(data,restore=false){
   reset();notice(restore?L('恢复仅合并本账号的收藏；现有书签和 Token 保留。','Recovery merges bookmarks into your account. Existing bookmarks and Tokens are preserved.'):L('可调整目标分组名称。先预览新增、重复及无效条目，再确认导入。每次最多 1000 条。','Edit destination collection names, then preview before importing. Up to 1,000 bookmarks per import.'));
+  if(data.tool_items?.length)notice(L('此文件还含备忘录或待办。合并只处理分组和书签，其他记录可在下载的 JSON 中查看。','This file includes notes or tasks. Only bookmarks and collections are merged. View other records in the downloaded JSON.'));
   const mapping=el('div',undefined,{className:'data-mapping'}),editors=[];
   for(const group of data.categories){const row=el('label'),input=el('input',undefined,{value:group.name||group.category||'',maxLength:100});row.append(el('span',String((group.links||[]).length)+L(' 条 → ',' items → ')),input);mapping.append(row);editors.push([input,group]);}
   body.append(mapping);const results=el('div'),apply=button(L('确认合并','Confirm merge'),async()=>{
@@ -118,7 +119,7 @@
   for(const [type,items] of [['categories',data.categories],['bookmarks',data.bookmarks]])for(const item of items){const row=el('div',undefined,{className:'data-row'});row.append(el('span',(type==='categories'?L('分组：','Collection: '):'')+(item.name||item.title)),el('small',new Date(item.deleted_at).toLocaleDateString()),button(L('恢复','Restore'),async()=>{await api('trash/restore',{type,id:item.id});await app().reload();await trash();status.textContent=L('已恢复。','Restored.');}));body.append(row);}
   if(!data.categories.length&&!data.bookmarks.length)notice(L('回收站为空。','Trash is empty.'));status.textContent='';
  }
- async function backups(force=false){reset();notice(L('每天北京时间 03:00 自动备份，保留 35 天。恢复前可预览，并只合并当前账号的数据。','Daily backups at 03:00 Asia/Shanghai, retained for 35 days. Preview and merge only your account’s data.'));
+ async function backups(force=false){reset();notice(L('每天北京时间 03:00 自动备份，保留 35 天。下载包含本账号的收藏、备忘录和待办，预览恢复仅合并分组和书签。','Daily backups at 03:00 Asia/Shanghai, retained for 35 days. Downloads include your bookmarks, notes and tasks. Restore merges only bookmarks and collections.'));
   const data=await getBackupList(force);
   body.append(button(L('刷新','Refresh'),async()=>{await backups(true);status.textContent=L('已更新。','Updated.');}));
   if(app().role()==='platform')body.append(button(L('立即备份','Back up now'),async()=>{await api('backups/run',{});await backups(true);status.textContent=L('备份完成。','Backup completed.');}));
@@ -143,7 +144,14 @@
  const prefetchBackups=()=>{if(currentToken())getBackupList().catch(()=>{});};
  dataToolsBtn.addEventListener('pointerenter',prefetchBackups,{once:true});
  dataToolsBtn.addEventListener('focus',prefetchBackups,{once:true});
- dataToolsBtn.onclick=()=>{prefetchBackups();dialog.showModal();run(exports);};
+ function openTab(fn){
+  if(dialog.open)return;
+  if(busy){dialog.showModal();return;}
+  reset();dialog.showModal();run(fn);
+ }
+ dataToolsBtn.onclick=()=>{prefetchBackups();openTab(exports);};
  const undo=el('div',undefined,{className:'undo-notice',hidden:true});undo.setAttribute('role','status');document.body.append(undo);let undoTimer;
  window.NavTools={offerUndo(item){clearTimeout(undoTimer);undo.replaceChildren(el('span',L('已移入回收站。','Moved to Trash.')),button(L('撤销','Undo'),async()=>{await api('trash/restore',item);undo.hidden=true;await app().reload();}));undo.hidden=false;undoTimer=setTimeout(()=>undo.hidden=true,10000);}};
+ window.NavTools.openBackups=()=>openTab(backups);
+ window.NavTools.openPro=linksOnly=>openTab(()=>window.NavPro.render(body,status,linksOnly));
 })();

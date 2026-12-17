@@ -492,7 +492,7 @@
 
 .tools-list {
   padding: 14px;
-  max-height: min(430px, 60vh);
+  max-height: min(520px, calc(100dvh - 275px));
   overflow-y: auto;
 }
 
@@ -513,6 +513,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.tools-list:has(.tools-group-label) .tool-card-link {padding:10px;gap:7px}
+.tools-list:has(.tools-group-label) .tool-card-icon,
+.tools-list:has(.tools-group-label) .tool-icon-img {width:29px;height:29px}
+.tools-list:has(.tools-group-label) .tool-card-badge {position:absolute;top:10px;left:48px;margin:0}
+.tools-list:has(.tools-group-label) .tool-card-desc {-webkit-line-clamp:1}
 
 .tool-card {
   position: relative;
@@ -539,6 +544,8 @@
   box-shadow: none;
 }
 
+button.topbar-pinned-item {cursor:pointer;padding:0}
+button.tool-card-link {width:100%;font:inherit;text-align:left;cursor:pointer;border:none;background:transparent}
 .tool-card-link {
   display: flex;
   flex-direction: column;

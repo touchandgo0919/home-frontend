@@ -20,3 +20,24 @@
 .pro-admin summary{cursor:pointer;color:var(--muted)}
 .pro-admin input{width:140px}
 @media(max-width:640px){.pro-list{max-height:38vh}.pro-actions button{flex:1 1 auto}}
+.planner {width:min(650px,calc(100vw - 24px))}
+.planner form {margin:18px 0;padding:14px;border-radius:12px;background:var(--accent-soft)}
+.planner .planner-line {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.planner textarea,.planner select,.planner input:not([type=checkbox]) {
+  min-width:0;max-width:100%;border:1px solid var(--border);border-radius:8px;
+  padding:9px;background:var(--surface);color:var(--text);font:inherit
+}
+.planner textarea {width:100%;resize:vertical;line-height:1.5}
+.planner [type=search],.planner form select {flex:1 1 155px}
+.planner .planner-save {background:var(--accent);color:var(--surface);font-weight:700}
+.planner button:hover {border-color:var(--accent)}
+.planner-list {max-height:38vh;overflow:auto}
+.planner-list .data-row {gap:8px}
+.planner-list .data-row>span {white-space:pre-wrap}
+.planner-list .data-row button {padding:6px 9px;font-size:13px}
+.planner-list input {width:18px;height:18px;accent-color:var(--accent)}
+.planner-list a,.planner-list small {display:block;margin-top:4px;color:var(--accent);font-size:13px}
+.planner-list .planner-overdue {color:#d45449}
+.planner-list s {color:var(--muted)}
+.planner .data-status:not(:empty) {margin-top:12px}
+@media(max-width:520px){.planner {padding:14px}.planner form select {flex-basis:100%}.planner-list .data-row>span{min-width:65%}}

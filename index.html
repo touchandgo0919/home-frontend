@@ -1199,7 +1199,7 @@
               </div>
               <div class="tools-list" id="toolsList"></div>
               <div class="tools-footer">
-                <span id="toolsFooterHint" data-user-content>支持固定常用工具到顶栏 · 预留扩展位</span>
+                <span id="toolsFooterHint" data-user-content>可将常用工具固定到顶栏</span>
                 <a class="tools-footer-link" href="/help/" target="_blank" rel="noopener noreferrer">使用帮助</a>
               </div>
             </div>
@@ -2555,11 +2555,13 @@
       const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       applyTheme(nextTheme);
     });
-    window.homeApp = { api, reload: loadSiteData, role: () => authState.role };
+    window.homeApp = { api, reload: loadSiteData, role: () => authState.role,
+      bookmarks: () => siteData.flatMap(group => group.links) };
     window.addEventListener("scroll", updateActiveNav, { passive: true });
     window.addEventListener("resize", syncSidebarOffset, { passive: true });
   </script>
   <script src="/assets/js/data-tools.js"></script>
   <script src="/assets/js/pro-tools.js"></script>
+  <script src="/assets/js/planner.js"></script>
 </body>
 </html>
