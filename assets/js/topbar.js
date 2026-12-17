@@ -102,7 +102,7 @@
       link.title = label;
       link.setAttribute("aria-label", label);
       link.setAttribute("data-user-content", "");
-      if (tool.external) {
+      if (tool.newTab !== false) {
         link.target = "_blank";
         link.rel = "noopener noreferrer";
       }
@@ -127,7 +127,7 @@
     if (!isSoon) {
       if (tool.domId) main.id = tool.domId;
       main.href = tool.href;
-      if (tool.external) {
+      if (tool.newTab !== false) {
         main.target = "_blank";
         main.rel = "noopener noreferrer";
       }

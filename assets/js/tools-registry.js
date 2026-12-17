@@ -11,7 +11,8 @@
    * - name / nameEn: 工具名称（中文 / 英文）
    * - description / descriptionEn: 一句话说明
    * - href:          跳转地址（站内路径如 "/bluelock/" 或外部 URL）
-   * - external:      是否新标签页打开（默认 false）
+   * - newTab:        是否新标签页打开（默认 true；仅显式设为 false 时在当前页打开）
+   * - external:      是否为站外链接（为 true 时显示外链箭头 ↗，默认 false）
    * - icon:          图片路径（如 "/bluelock/logo.svg"）或内置图标键名（见下方 ICONS）
    * - iconTint:      可选，内置 SVG 图标的淡色背景与主题色（"blue" | "teal" | "violet" | "amber"）
    * - badge / badgeEn: 可选标签（如 "桌面工具" / "扩展" / "Web"）
