@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="120" y1="80" x2="900" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="320" cy="220" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#3B82F6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shieldGrad" x1="512" y1="185" x2="512" y2="855" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="lockBodyGrad" x1="512" y1="455" x2="512" y2="715" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <filter id="softShadow" x="150" y="150" width="724" height="760" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="26" stdDeviation="24" flood-color="#071126" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <!-- macOS Squircle Background -->
+  <rect x="64" y="64" width="896" height="896" rx="210" fill="url(#bgGrad)"/>
+  <rect x="64" y="64" width="896" height="896" rx="210" fill="url(#topGlow)"/>
+  <rect x="74" y="74" width="876" height="876" rx="200" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="10"/>
+
+  <!-- Subtle Bluetooth Proximity Radar Arcs -->
+  <path d="M232 346C186 430 186 566 232 650" stroke="#BAE6FD" stroke-opacity="0.35" stroke-width="22" stroke-linecap="round"/>
+  <path d="M792 346C838 430 838 566 792 650" stroke="#BAE6FD" stroke-opacity="0.35" stroke-width="22" stroke-linecap="round"/>
+  <path d="M168 286C106 406 106 590 168 710" stroke="#BAE6FD" stroke-opacity="0.18" stroke-width="18" stroke-linecap="round"/>
+  <path d="M856 286C918 406 918 590 856 710" stroke="#BAE6FD" stroke-opacity="0.18" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Center Shield -->
+  <g filter="url(#softShadow)">
+    <path d="M512 192L754 282C767 287 776 299 776 313V496C776 664 667 788 525 839C517 842 507 842 499 839C357 788 248 664 248 496V313C248 299 257 287 270 282L512 192Z" fill="url(#shieldGrad)"/>
+  </g>
+
+  <!-- Padlock Shackle -->
+  <path d="M418 468V406C418 354 460 312 512 312C564 312 606 354 606 406V468" stroke="#1E40AF" stroke-width="46" stroke-linecap="round"/>
+
+  <!-- Padlock Body -->
+  <rect x="364" y="454" width="296" height="248" rx="54" fill="url(#lockBodyGrad)"/>
+
+  <!-- Crisp Bluetooth Rune inside Padlock -->
+  <path d="M472 528L556 610L512 650V506L556 546L472 628" stroke="#38BDF8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="506" r="10" fill="#E0F2FE"/>
+  <circle cx="512" cy="650" r="10" fill="#E0F2FE"/>
+
+  <!-- Active Online Emerald Indicator Dot -->
+  <circle cx="802" cy="220" r="44" fill="#0F172A" fill-opacity="0.28"/>
+  <circle cx="802" cy="220" r="28" fill="#10B981" stroke="#ECFDF5" stroke-width="10"/>
+</svg>

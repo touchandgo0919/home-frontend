@@ -18,6 +18,7 @@ ditto -x -k "$TMP_ZIP" "$TMP_DIR"
 rm -rf /Applications/BlueLock.app
 mv "$TMP_DIR/BlueLock.app" /Applications/BlueLock.app
 xattr -dr com.apple.quarantine /Applications/BlueLock.app 2>/dev/null || true
+touch /Applications/BlueLock.app
 
 echo "==> 启动 BlueLock（图标将常驻屏幕右上角菜单栏）..."
 open /Applications/BlueLock.app
