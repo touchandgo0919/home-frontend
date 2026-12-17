@@ -1137,6 +1137,7 @@
     }
   </style>
 <link rel="stylesheet" href="/assets/css/data-tools.css">
+<link rel="stylesheet" href="/assets/css/topbar.css">
 <link rel="stylesheet" href="/assets/css/pro-tools.css">
 <link rel="stylesheet" href="/assets/css/support.css">
 <script src="/assets/js/i18n.js"></script>
@@ -1151,7 +1152,7 @@
       <div class="brand-search">
         <a class="brand" href="#">
           <span class="brand-mark">导</span>
-          <span>
+          <span class="brand-copy">
             <span class="brand-title">我的导航</span>
             <span class="brand-subtitle">个人书签中心</span>
           </span>
@@ -1168,41 +1169,146 @@
       </div>
 
       <div class="actions">
+        <div class="topbar-tools-group">
+          <div class="topbar-pinned-slot" id="topbarPinnedTools" aria-label="快捷工具" hidden></div>
+          <div class="topbar-menu-wrap">
+            <button class="tools-trigger" id="toolsLauncherBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="toolsPopover" aria-label="工具箱" title="工具箱">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"></rect>
+                <rect x="13.5" y="3.5" width="7" height="7" rx="1.6"></rect>
+                <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"></rect>
+                <rect x="13.5" y="13.5" width="7" height="7" rx="1.6"></rect>
+              </svg>
+              <span class="tools-trigger-label">工具</span>
+              <span class="tools-count-badge" id="toolsCountBadge" data-user-content hidden></span>
+              <svg class="topbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+
+            <div class="topbar-popover tools-popover" id="toolsPopover" role="region" aria-label="工具箱" hidden>
+              <div class="popover-head">
+                <div>
+                  <h2 class="popover-title">工具箱</h2>
+                  <p class="popover-subtitle">独立效率工具与扩展</p>
+                </div>
+                <span class="popover-pill" id="toolsPopoverCount" data-user-content></span>
+              </div>
+              <div class="tools-search-wrap" id="toolsSearchWrap" hidden>
+                <input class="tools-search-input" id="toolsSearchInput" type="search" autocomplete="off" placeholder="搜索工具">
+              </div>
+              <div class="tools-list" id="toolsList"></div>
+              <div class="tools-footer">
+                <span id="toolsFooterHint" data-user-content>支持固定常用工具到顶栏 · 预留扩展位</span>
+                <a class="tools-footer-link" href="/help/">使用帮助</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <form class="login-form" id="loginForm">
           <input id="loginToken" type="password" autocomplete="current-password" placeholder="Token">
           <button type="submit">登录</button>
         </form>
-        <span class="token-chip" id="welcomeDisplay"><span id="tokenDisplay"></span></span>
-        <button class="compact-action" id="copyTokenBtn" type="button" aria-label="复制 Token" title="复制 Token">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
-        </button>
-        <button class="compact-action" id="dataToolsBtn" type="button" aria-label="数据与备份" title="数据与备份">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>
+
+        <button class="inline-action primary" id="editToggle" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
           </svg>
+          <span id="editToggleLabel">编辑</span>
         </button>
-        <a class="compact-action extension-store-button" href="https://chromewebstore.google.com/detail/mofnenkcgjlicidebgegghfohpmfefil" target="_blank" rel="noopener noreferrer" aria-label="安装 Chrome 插件" title="安装 Chrome 插件">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="13" rx="2"></rect><path d="M8 8V6a4 4 0 0 1 8 0v2"></path><circle cx="12" cy="14.5" r="2.5"></circle></svg>
-        </a>
-        <a class="compact-action bluelock-entry-button" id="bluelockLink" href="/bluelock/" aria-label="蓝牙离身锁屏" title="蓝牙离身锁屏">
-          <img src="/bluelock/logo.svg" alt="" width="20" height="20" style="display:block;border-radius:5px;" aria-hidden="true">
-        </a>
-        <a class="compact-action" id="adminLink" href="/admin/" aria-label="进入管理后台" title="管理">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 5l2.4-.4 1.1 2.2L20 8l-.3 2.5 1.3 1.5-1.3 1.5L20 16l-2.5 1.2-1.1 2.2L14 19l-2 1.5L10 19l-2.4.4-1.1-2.2L4 16l.3-2.5L3 12l1.3-1.5L4 8l2.5-1.2 1.1-2.2L10 5z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        </a>
-        <button class="inline-action primary" id="editToggle" type="button">编辑</button>
-        <button class="inline-action danger" id="logoutBtn" type="button">登出</button>
-        <button id="siteLanguage" class="language-switch" type="button" aria-label="Switch to English" title="Switch to English">EN</button>
-        <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色浅色模式">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-          </svg>
-          <span class="switch" aria-hidden="true"></span>
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M21 14.6A8.6 8.6 0 0 1 9.4 3a8.9 8.9 0 1 0 11.6 11.6Z"></path>
-          </svg>
-        </button>
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <div class="topbar-menu-wrap" id="accountMenuWrap" style="display:none">
+          <button class="account-trigger" id="welcomeDisplay" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountPopover" aria-label="账号菜单">
+            <span class="account-avatar" id="accountAvatar" aria-hidden="true"></span>
+            <span class="account-name" id="tokenDisplay" data-user-content></span>
+            <svg class="topbar-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <div class="topbar-popover account-popover" id="accountPopover" role="menu" aria-label="账号菜单" hidden>
+            <div class="account-popover-head">
+              <span class="account-avatar" id="accountMenuAvatar" aria-hidden="true"></span>
+              <div class="account-meta">
+                <span class="account-meta-name" id="accountMenuName" data-user-content></span>
+                <span class="account-meta-role" id="accountMenuRole" data-user-content></span>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <button class="menu-item" id="dataToolsBtn" type="button" role="menuitem">
+                <span class="menu-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <span class="menu-item-title">数据与备份</span>
+                  <span class="menu-item-desc">导出、导入、回收站与自动备份</span>
+                </span>
+              </button>
+
+              <button class="menu-item" id="copyTokenBtn" type="button" role="menuitem" aria-label="复制 Token" title="复制 Token">
+                <span class="menu-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <span class="menu-item-title">复制 Token</span>
+                  <span class="menu-item-desc">用于其他设备或浏览器扩展登录</span>
+                </span>
+              </button>
+
+              <a class="menu-item" id="adminLink" href="/admin/" role="menuitem" aria-label="进入管理后台" title="管理">
+                <span class="menu-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3.5 14 5l2.4-.4 1.1 2.2L20 8l-.3 2.5 1.3 1.5-1.3 1.5L20 16l-2.5 1.2-1.1 2.2L14 19l-2 1.5L10 19l-2.4.4-1.1-2.2L4 16l.3-2.5L3 12l1.3-1.5L4 8l2.5-1.2 1.1-2.2L10 5z"></path><circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <span class="menu-item-title">管理后台</span>
+                  <span class="menu-item-desc">租户、Token 与登录方式管理</span>
+                </span>
+              </a>
+            </div>
+
+            <div class="menu-mobile-prefs">
+              <button class="menu-pref-btn" id="mobileLangBtn" type="button" data-user-content>English</button>
+              <button class="menu-pref-btn" id="mobileThemeBtn" type="button" data-user-content>切换深色</button>
+            </div>
+
+            <div class="menu-section">
+              <button class="menu-item danger" id="logoutBtn" type="button" role="menuitem">
+                <span class="menu-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <span class="menu-item-title">登出</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-prefs">
+          <button id="siteLanguage" class="language-switch" type="button" aria-label="Switch to English" title="Switch to English">EN</button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色浅色模式" title="切换深色浅色模式">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"></path>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -1260,6 +1366,8 @@
   </div>
 
   <script src="/config.js"></script>
+  <script src="/assets/js/tools-registry.js"></script>
+  <script src="/assets/js/topbar.js"></script>
   <script>
     const icons = {
       briefcase: '<path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"></path><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path><path d="M3 13h18"></path><path d="M10 13v2h4v-2"></path>',
@@ -1553,17 +1661,19 @@
       const hasToken = Boolean(visibleToken());
       loginForm.style.display = authState.authenticated || hasToken ? "none" : "flex";
       searchInput.closest(".search").style.display = authState.authenticated ? "block" : "none";
-      tokenDisplay.textContent = authState.authenticated ? `欢迎，${authState.tenant?.name || "已登录"}` : "";
-      document.getElementById("welcomeDisplay").style.display = authState.authenticated ? "inline-flex" : "none";
-      copyTokenBtn.style.display = authState.authenticated || hasToken ? "inline-flex" : "none";
+      copyTokenBtn.style.display = authState.authenticated || hasToken ? "flex" : "none";
       copyTokenBtn.title = window.HomeI18n?.translate("复制 Token") || "复制 Token";
       copyTokenBtn.setAttribute("aria-label", copyTokenBtn.title);
       editToggle.style.display = authState.authenticated ? "inline-flex" : "none";
-      editToggle.textContent = authState.editMode ? "保存" : "编辑";
-      adminLink.style.display = authState.authenticated && canOpenAdmin() ? "inline-flex" : "none";
-      document.getElementById("dataToolsBtn").style.display = authState.authenticated ? "inline-flex" : "none";
-      logoutBtn.style.display = authState.authenticated || hasToken ? "inline-flex" : "none";
+      const editLabel = document.getElementById("editToggleLabel");
+      const editText = window.HomeI18n?.translate(authState.editMode ? "保存" : "编辑") || (authState.editMode ? "保存" : "编辑");
+      if (editLabel) editLabel.textContent = editText;
+      else editToggle.textContent = editText;
+      adminLink.style.display = authState.authenticated && canOpenAdmin() ? "flex" : "none";
+      document.getElementById("dataToolsBtn").style.display = authState.authenticated ? "flex" : "none";
+      logoutBtn.style.display = authState.authenticated || hasToken ? "flex" : "none";
       document.body.dataset.editing = authState.authenticated && authState.editMode ? "true" : "false";
+      window.HomeTopbar?.syncAuth?.(authState, hasToken);
     }
 
     function svgIcon(name) {
@@ -2425,7 +2535,9 @@
         copyTokenStatus.textContent = error.message || "复制失败，请重试。";
       } finally {
         copyTokenBtn.disabled = false;
-        copyTokenBtn.focus({ preventScroll: true });
+        if (!document.getElementById("accountPopover")?.hidden) {
+          copyTokenBtn.focus({ preventScroll: true });
+        }
         copyTokenStatus.hidden = false;
         copyFeedbackTimer = setTimeout(() => { copyTokenStatus.hidden = true; }, 3500);
       }
