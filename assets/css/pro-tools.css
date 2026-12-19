@@ -61,10 +61,28 @@
 .billing-summary small {display:block;color:var(--muted);line-height:1.6;margin-bottom:12px}
 .billing-dialog .billing-cta:disabled {opacity:.55;cursor:not-allowed}
 .billing-dialog .billing-cta {width:100%;padding:11px 16px;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:760;border-radius:9px}
-.billing-manual-box {margin-top:14px;padding:14px 16px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
-.billing-manual-box strong {display:block;margin-bottom:6px}
-.billing-manual-box p {margin:0 0 10px;font-size:13px;line-height:1.6}
-.billing-guide-actions {display:flex;gap:8px;flex-wrap:wrap}
-.billing-section-title {margin:18px 0 6px;font-size:14px;color:var(--muted)}
-.billing-orders {max-height:180px;overflow:auto}
+.billing-history-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 4px}
+.billing-section-title {margin:0;font-size:14px;color:var(--muted)}
+.billing-history-head button {padding:5px 0 5px 8px;border:0;color:var(--accent);font-size:13px}
+.billing-orders {max-height:clamp(240px,42vh,380px);overflow:auto}
+.billing-order.data-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px}
+.billing-order:last-child {border-bottom:0;padding-bottom:0}
+.billing-order-details {display:grid;gap:3px;overflow-wrap:anywhere}
+.billing-order-info,.billing-order-state {display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap}
+.billing-order-state {color:var(--accent);font-size:13px;font-weight:650}
+.billing-order-state span {color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.billing-order-actions {display:flex;gap:8px}
+.billing-order-actions button {padding:8px 12px;font-size:13px;font-weight:650;line-height:1.4}
+.billing-order-actions .billing-resume {background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme="dark"] .billing-resume {color:var(--bg)}
+.billing-order-actions .billing-confirm {color:#c52929}
+[data-theme="dark"] .billing-confirm {color:#ff9696}
+.billing-order-actions button:hover:not(:disabled) {border-color:var(--accent);filter:brightness(.96)}
+.billing-order-warning {grid-column:1/-1;margin:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-size:13px}
+@media(max-width:540px){
+  .billing-dialog {padding:16px}
+  .billing-order.data-row {gap:10px;grid-template-columns:minmax(0,1fr) fit-content(44%)}
+  .billing-order-actions {flex-direction:column;gap:6px}
+  .billing-order-actions button {padding:8px 10px;min-height:38px}
+}
 @media(max-width:520px){.billing-plans{grid-template-columns:1fr}.billing-coupon-row{flex-wrap:wrap}.billing-coupon-row input{flex-basis:100%}}
