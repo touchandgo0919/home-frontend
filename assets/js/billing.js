@@ -25,7 +25,6 @@
     pending: L('待支付确认', 'Pending'),
     paid: L('已解锁 Pro', 'Paid · Unlocked'),
     refunded: L('已退款', 'Refunded'),
-    canceled: L('已取消', 'Canceled'),
     expired: L('已过期', 'Expired'),
   }[status] || status);
 
@@ -341,11 +340,12 @@
       }
 
       // 6. Order History
-      if (orders.length) {
+      const visibleOrders = orders.filter(order => order.status !== 'canceled').slice(0, 8);
+      if (visibleOrders.length) {
         const historyHead = el('h3', L('我的 Pro 订单', 'My Pro Orders'), { className: 'billing-section-title' });
         body.append(historyHead);
         const list = el('div', null, { className: 'billing-orders' });
-        for (const item of orders.slice(0, 8)) {
+        for (const item of visibleOrders) {
           const row = el('div', null, { className: 'data-row' });
           const type = item.provider === 'coupon' ? L('兑换', 'Voucher') : item.provider === 'creem'
             ? item.plan === 'pro_pass' ? L('年卡', 'Pass') : L('年订阅', 'Subscription') : item.provider;
