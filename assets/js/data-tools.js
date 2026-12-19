@@ -124,7 +124,7 @@
   const access=await api('pro/status');
   if(!access.active){
    const intro=el('div',undefined,{className:'pro-intro'});
-   intro.append(el('strong',L('数据备份（Pro 专属）','Data backups (Pro)')),el('p',L('35 天自动备份、快照下载与预览恢复为 Pro 专属功能，当前仅开放内测。免费版可随时使用“导出”手动保存 JSON 或 HTML 备份。','Daily 35-day automatic backups and snapshot recovery require Pro (preview only). Free accounts can use Export anytime for local JSON or HTML backups.')));
+   intro.append(el('strong',L('数据备份（Pro 专属）','Data backups (Pro)')),el('p',L('35 天自动备份、快照下载与预览恢复为 Pro 专属功能。免费版可随时使用“导出”手动保存 JSON 或 HTML 备份。','Daily 35-day automatic backups and snapshot recovery require Pro. Free accounts can use Export anytime for local JSON or HTML backups.')));
    body.append(intro,button(L('开通 Home Pro / 使用优惠码','Upgrade to Home Pro / Redeem coupon'),()=>{dialog.close();window.HomeBilling?.open();}),button(L('前往免费导出','Go to free Export'),exports));
    status.textContent='';
    return;

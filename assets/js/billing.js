@@ -24,7 +24,7 @@
   function open(options = {}) {
     if (dialog.open) return;
     const head = el('div', null, { className: 'data-head' });
-    const title = el('h2', L('升级 Home Pro', 'Home Pro'), { id: 'billingTitle' });
+    const title = el('h2', 'Home Pro', { id: 'billingTitle' });
     const close = btn('×', () => dialog.close());
     close.setAttribute('aria-label', L('关闭', 'Close'));
     head.append(title, close);
@@ -36,9 +36,12 @@
     dialog.showModal();
 
     let busy = false;
-    let currency = window.HomeI18n?.language === 'en' ? 'USD' : 'CNY';
-    let plans = { USD: { base_amount: 990, duration_days: 365 }, CNY: { base_amount: 6990, duration_days: 365 } };
+    let currency = 'USD';
+    let plans = { USD: { base_amount: 999, duration_days: 365 }, CNY: { base_amount: 6990, duration_days: 365 } };
     let stripeEnabled = false;
+    let creemEnabled = false;
+    let attempts = 0;
+    const isCurrent = () => dialog.open && dialog.contains(body);
     let entitlement = { active: false, plan: 'free', expires_at: null };
     let orders = [];
     let appliedQuote = null;
@@ -48,14 +51,28 @@
     async function run(fn) {
       if (busy) return;
       busy = true;
+      body.inert = true;
       loading.hidden = false;
       status.textContent = '';
       try {
         await fn();
       } catch (error) {
-        status.textContent = window.HomeI18n?.translate(error.message) || error.message;
+        const messages = {
+          '优惠码不存在。': 'Coupon not found.',
+          '该优惠码已停用。': 'This coupon is disabled.',
+          '该优惠码已过期。': 'This coupon has expired.',
+          '该优惠码已被领完。': 'This coupon has reached its limit.',
+          '当前账号已使用过该优惠码。': 'You have already used this coupon.',
+          '该优惠码仅适用于 USD 结算。': 'This coupon is only valid for USD.',
+          '该优惠码仅适用于 CNY 结算。': 'This coupon is only valid for CNY.',
+          '优惠码名额已被待支付订单占用。': 'All remaining uses are reserved by pending orders.',
+          '价格已变更，请重新确认优惠码和金额。': 'Price changed. Please reapply the coupon and check the total.',
+          'Creem 暂时无法创建结账，请稍后重试。': 'Creem is unavailable. Try again later.',
+        };
+        status.textContent = L(error.message, messages[error.message] || window.HomeI18n?.translate(error.message) || error.message);
       } finally {
         busy = false;
+        body.inert = false;
         loading.hidden = true;
       }
     }
@@ -65,16 +82,21 @@
         window.homeApp.api('billing/plans'),
         window.homeApp.api('billing/orders'),
       ]);
+      if (!isCurrent()) return;
+      creemEnabled = Boolean(planRes.creem_enabled);
       plans = planRes.plans || plans;
       stripeEnabled = Boolean(planRes.stripe_enabled);
-      entitlement = planRes.entitlement || entitlement;
+      entitlement = orderRes.entitlement || planRes.entitlement || entitlement;
       orders = orderRes.data || [];
       if (options.highlightOrderId) {
         const hit = orders.find(o => o.id === options.highlightOrderId);
-        if (hit && hit.status === 'paid') {
+        if (hit?.status === 'pending' && hit.provider === 'creem') {
+          status.textContent = L('等待 Creem 确认付款，确认后自动开通。', 'Waiting for payment confirmation from Creem.');
+          if (++attempts < 10) setTimeout(() => { if (isCurrent()) run(loadAll); }, 2500);
+        } else if (hit?.status === 'paid' && entitlement.active) {
           status.textContent = L('支付已完成，Home Pro 权益已解锁！', 'Payment complete! Home Pro is now active.');
         }
-        options.highlightOrderId = '';
+        if (hit?.status !== 'pending') options.highlightOrderId = '';
       }
       render();
     }
@@ -82,11 +104,9 @@
     async function applyCoupon(code) {
       const clean = String(code || '').trim().toUpperCase();
       couponDraft = clean;
-      if (!clean) {
-        appliedQuote = null;
-        render();
-        return;
-      }
+      appliedQuote = null;
+      render();
+      if (!clean) return;
       const quote = await window.homeApp.api('billing/quote', {
         method: 'POST',
         body: JSON.stringify({ currency, coupon_code: clean }),
@@ -100,13 +120,18 @@
     }
 
     async function checkout() {
+      if (couponDraft.trim() && appliedQuote?.coupon?.code !== couponDraft.trim()) {
+        throw new Error(L('请先应用优惠码。', 'Apply your coupon first.'));
+      }
       const res = await window.homeApp.api('billing/checkout', {
         method: 'POST',
         body: JSON.stringify({
           currency,
+          expected_final_amount: appliedQuote?.final_amount ?? plans[currency].base_amount,
           ...(appliedQuote?.coupon?.code ? { coupon_code: appliedQuote.coupon.code } : {}),
         }),
       });
+      if (!isCurrent()) return;
       if (res.checkout_url) {
         window.location.href = res.checkout_url;
         return;
@@ -129,8 +154,8 @@
 
     function render() {
       body.replaceChildren();
-      const baseAmount = plans[currency]?.base_amount ?? (currency === 'USD' ? 990 : 6990);
-      const quoteMatches = appliedQuote && appliedQuote.currency === currency;
+      const baseAmount = plans[currency]?.base_amount ?? (currency === 'USD' ? 999 : 6990);
+      const quoteMatches = appliedQuote?.currency === currency && appliedQuote.coupon?.code === couponDraft.trim();
       const finalAmount = quoteMatches ? appliedQuote.final_amount : baseAmount;
       const discountPercent = quoteMatches ? appliedQuote.discount_percent : 0;
 
@@ -138,21 +163,29 @@
       const hero = el('div', null, { className: 'pro-intro billing-hero' });
       hero.append(
         el('strong', entitlement.active
-          ? L(`Home Pro 已生效（到期：${fmtDate(entitlement.expires_at)}）`, `Home Pro Active (Expires: ${fmtDate(entitlement.expires_at)})`)
+          ? entitlement.source === 'admin' ? L('管理员权益', 'Administrator access') : L(`Home Pro 已生效（到期：${fmtDate(entitlement.expires_at)}）`, `Home Pro Active (Expires: ${fmtDate(entitlement.expires_at)})`)
           : L('解锁 Home Pro 年付版', 'Unlock Home Pro Annual')),
         el('p', entitlement.active
-          ? L('你已拥有全部 Pro 权益：BlueLock 蓝牙离身锁屏、失效链接检测与 35 天自动备份。续费或兑换优惠码将在当前到期日顺延 365 天。',
-              'You have full Pro access: BlueLock, Link Checker, and 35-day Automatic Backups. Renewing extends your expiry by 365 days.')
+          ? L('你已拥有全部 Pro 权益：BlueLock 蓝牙离身锁屏、失效链接检测与 35 天自动备份。',
+              'You have full Pro access: BlueLock, Link Checker, and 35-day Automatic Backups.')
           : L('一次开通，全年畅用全部 Pro 工具：BlueLock 蓝牙离身锁屏、失效链接检测、35 天自动备份与恢复。待办、备忘、书签整理与插件持续免费。',
               'Unlock all Pro tools for 1 year: BlueLock, Link Checker, and 35-day Automatic Backups. Tasks, notes, organizer and Chrome extension stay free.'))
       );
       body.append(hero);
 
-      // 2. Fixed Annual Pricing Selector (USD $9.9 / CNY ¥69.9)
+      if (entitlement.source === 'admin') {
+        hero.append(el('p', L('管理员免费使用全部 Pro 功能。', 'Pro is included for administrators.')));
+        return;
+      }
+      if (entitlement.source === 'creem') {
+        hero.append(el('p', L('如需取消自动续费，请使用 Creem 收据邮件中的订阅管理链接。', 'Manage auto-renewal from your Creem receipt email.')));
+      }
+      const awaiting = orders.find(o => o.status === 'pending' && o.provider === 'creem');
+      const canBuy = !entitlement.active && !awaiting;
       const planRow = el('div', null, { className: 'billing-plans' });
       for (const [code, label, priceText, sub] of [
-        ['CNY', L('人民币年付', 'Annual (CNY)'), '¥69.9', L('每年 · 365 天', 'per year · 365 days')],
-        ['USD', L('美元年付', 'Annual (USD)'), '$9.9', L('每年 · 365 天', 'per year · 365 days')],
+        ['USD', L('美元年付', 'Annual (USD)'), fmtMoney(plans.USD.base_amount, 'USD'), creemEnabled ? 'Creem' : 'USD'],
+        ['CNY', L('人民币年付', 'Annual (CNY)'), fmtMoney(plans.CNY.base_amount, 'CNY'), L('人工确认', 'Manual payment')],
       ]) {
         const card = el('button', null, {
           type: 'button',
@@ -171,7 +204,7 @@
         );
         planRow.append(card);
       }
-      body.append(planRow);
+      if (canBuy) body.append(planRow);
 
       // 3. Coupon Code Input
       const couponBox = el('form', null, { className: 'billing-coupon-row' });
@@ -183,7 +216,21 @@
         autocomplete: 'off',
       });
       couponInput.setAttribute('aria-label', L('优惠码', 'Coupon code'));
-      couponInput.oninput = () => { couponDraft = couponInput.value.toUpperCase(); couponInput.value = couponDraft; };
+      couponInput.oninput = () => {
+        couponDraft = couponInput.value.toUpperCase();
+        couponInput.value = couponDraft;
+        status.textContent = '';
+        if (appliedQuote) {
+          const pos = couponInput.selectionStart;
+          appliedQuote = null;
+          render();
+          const next = body.querySelector('.billing-coupon-row input');
+          next.focus();
+          next.setSelectionRange(pos, pos);
+        } else {
+          cta.disabled = Boolean(couponDraft.trim()) || unavailable;
+        }
+      };
       const applyBtn = el('button', L('应用优惠码', 'Apply'), { type: 'submit' });
       couponBox.append(couponInput, applyBtn);
       if (quoteMatches) {
@@ -198,12 +245,12 @@
         event.preventDefault();
         run(() => applyCoupon(couponInput.value));
       };
-      body.append(couponBox);
+      if (canBuy) body.append(couponBox);
 
       // 4. Price Summary + Checkout CTA
       const summary = el('div', null, { className: 'billing-summary' });
       const priceLine = el('div', null, { className: 'billing-summary-row' });
-      priceLine.append(el('span', L('实付金额（1 年 / 365 天）', 'Total due (1 year / 365 days)')));
+      priceLine.append(el('span', L('首年金额', 'First year')));
       const amountWrap = el('span', null, { className: 'billing-amount-wrap' });
       if (discountPercent > 0) {
         amountWrap.append(
@@ -217,12 +264,37 @@
 
       const ctaText = finalAmount === 0
         ? L('免费兑换并立即解锁 Pro', 'Redeem for Free & Unlock Pro Now')
+        : creemEnabled && currency === 'USD'
+          ? L('前往 Creem 结账', 'Continue to Creem')
         : stripeEnabled
           ? L(`立即支付 ${fmtMoney(finalAmount, currency)} 并解锁 Pro`, `Pay ${fmtMoney(finalAmount, currency)} & Unlock Pro`)
           : L(`生成订单（${fmtMoney(finalAmount, currency)}）`, `Create Order (${fmtMoney(finalAmount, currency)})`);
       const cta = btn(ctaText, () => run(checkout), 'billing-cta');
+      const unavailable = finalAmount > 0 && currency === 'USD' && !creemEnabled && !stripeEnabled;
+      cta.disabled = Boolean(couponDraft.trim() && !quoteMatches) || unavailable;
+      if (unavailable) cta.textContent = L('美元支付暂不可用', 'USD checkout unavailable');
+      if (creemEnabled && currency === 'USD' && finalAmount > 0) {
+        summary.append(el('small', L(
+          '每年自动续费 ' + fmtMoney(baseAmount, currency) + '，优惠仅限首年。可在 Creem 取消续费。',
+          'Renews at ' + fmtMoney(baseAmount, currency) + '/year. Discounts apply to year one. Cancel via Creem.'
+        )));
+      }
       summary.append(cta);
-      body.append(summary);
+      if (canBuy) body.append(summary);
+      if (awaiting && !entitlement.active) {
+        const guide = el('div', null, { className: 'billing-manual-box' });
+        guide.append(el('strong', L('等待 Creem 确认付款', 'Awaiting Creem payment')),
+          el('p', L('订单预留至 ', 'Reserved until ') + new Date(awaiting.reserved_until).toLocaleString()),
+          el('p', L('首年 ', 'First year ') + fmtMoney(awaiting.final_amount,'USD') +
+            L('，之后每年自动续费 $9.99，可在 Creem 取消。', ', then $9.99/year. Cancel via Creem.')),
+          btn(L('刷新状态', 'Refresh'), () => run(loadAll)),
+          btn(L('继续结账', 'Resume checkout'), () => run(async () => {
+            const res = await window.homeApp.api('billing/orders/' + awaiting.id);
+            if (isCurrent() && res.order.checkout_url) window.location.href = res.order.checkout_url;
+            else await loadAll();
+          })));
+        body.append(guide);
+      }
 
       // 5. Pending Manual Order Payment Guide
       const pendingOrder = activePendingOrder || orders.find(o => o.status === 'pending' && o.provider === 'manual');
@@ -261,7 +333,7 @@
             el('span', label),
             el('small', `${statusLabel(item.status)} · ${new Date(item.created_at).toLocaleDateString()}`)
           );
-          if (item.status === 'pending') {
+          if (item.status === 'pending' && item.provider === 'manual') {
             row.append(btn(L('取消', 'Cancel'), () => run(async () => {
               await window.homeApp.api(`billing/orders/${item.id}/cancel`, { method: 'POST', body: '{}' });
               if (activePendingOrder?.id === item.id) activePendingOrder = null;
@@ -280,7 +352,7 @@
   dialog.onclose = () => { if (!dialog.open) dialog.replaceChildren(); };
   window.HomeBilling = { open };
 
-  // Support deep links from BlueLock / Stripe return (/?upgrade=pro or /?pro_order=...)
+  // Support deep links from BlueLock / payment return (/?upgrade=pro or /?pro_order=...)
   window.addEventListener('DOMContentLoaded', () => {
     const upgradeBtn = document.getElementById('upgradeProBtn');
     if (upgradeBtn) upgradeBtn.addEventListener('click', () => open());

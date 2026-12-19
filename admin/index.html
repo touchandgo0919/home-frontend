@@ -405,7 +405,7 @@
           <h2>Pro 优惠码管理（5%–100% OFF · 步长 5%）</h2>
           <span id="couponCount" class="count">0 个优惠码</span>
         </div>
-        <p class="panel-note">固定年付定价：USD $9.90 / 年、CNY ¥69.90 / 年。可创建 5%–100% OFF 优惠码（每次调整 5%）；100% OFF 优惠码可供用户免费兑换并立即自动解锁 Pro 365 天。</p>
+        <p class="panel-note">固定年付定价：USD $9.99 / 年、CNY ¥69.90 / 年。可创建 5%–100% OFF 优惠码（每次调整 5%）；100% OFF 优惠码可供用户免费兑换并立即自动解锁 Pro 365 天。</p>
         <form id="couponForm" class="form">
           <input type="hidden" name="id">
           <label class="field span-4">
@@ -425,14 +425,14 @@
             </div>
           </label>
           <div class="field span-12">
-            <div id="discountPreview" class="discount-preview">折后价格预览：CNY ¥55.92 / 年 · USD $7.92 / 年</div>
+            <div id="discountPreview" class="discount-preview">折后价格预览：CNY ¥55.92 / 年 · USD $7.99 / 年</div>
           </div>
           <label class="field span-3">
             <span>适用币种</span>
             <select name="currency">
               <option value="ALL">通用（CNY + USD）</option>
               <option value="CNY">仅 CNY（¥69.9）</option>
-              <option value="USD">仅 USD（$9.9）</option>
+              <option value="USD">仅 USD（$9.99）</option>
             </select>
           </label>
           <label class="field span-3">
@@ -467,7 +467,7 @@
           <h2>Pro 订单与解锁管理</h2>
           <span id="orderCount" class="count">0 笔订单</span>
         </div>
-        <p class="panel-note">100% OFF 优惠码与 Stripe 支付会自动解锁；人工收款订单可在此一键确认收款并自动延长 365 天 Pro 权益，或退款回收权益。</p>
+        <p class="panel-note">Creem 订阅和全额优惠码自动开通，美元优惠仅限首年。请在 Creem 处理订阅和退款。人工收款订单可在此一键确认收款并自动延长 365 天 Pro 权益，或退款回收权益。</p>
         <p id="orderStatus" class="token-status" role="status"></p>
         <div id="orderList" class="list"></div>
       </section>
@@ -1116,9 +1116,9 @@
       discountRange.value = String(clamped);
       discountSelect.value = String(clamped);
       const cnyFinal = Math.round((6990 * (100 - clamped)) / 100);
-      const usdFinal = Math.round((990 * (100 - clamped)) / 100);
+      const usdFinal = Math.round((999 * (100 - clamped)) / 100);
       const suffix = clamped === 100 ? "（免费兑换 · 立即自动解锁 365 天 Pro）" : "";
-      discountPreview.textContent = `折后价格预览（${clamped}% OFF）：CNY ¥69.90 → ${fmtCents(cnyFinal, "CNY")} / 年 · USD $9.90 → ${fmtCents(usdFinal, "USD")} / 年${suffix}`;
+      discountPreview.textContent = `折后价格预览（${clamped}% OFF）：CNY ¥69.90 → ${fmtCents(cnyFinal, "CNY")} / 年 · USD $9.99 → ${fmtCents(usdFinal, "USD")} / 年${suffix}`;
     }
 
     function generateCouponCode() {
@@ -1144,7 +1144,7 @@
       couponForm.elements.code.readOnly = true;
       couponForm.elements.currency.value = item.currency || "ALL";
       couponForm.elements.max_redemptions.value = item.max_redemptions == null ? "" : String(item.max_redemptions);
-      couponForm.elements.expires_date.value = item.expires_at ? new Date(item.expires_at).toISOString().slice(0, 10) : "";
+      couponForm.elements.expires_date.value = item.expires_at ? new Date(item.expires_at - new Date(item.expires_at).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : "";
       couponForm.elements.active.value = item.active ? "1" : "0";
       couponForm.elements.note.value = item.note || "";
       document.getElementById("saveCouponBtn").textContent = "保存修改";
@@ -1183,17 +1183,19 @@
 
         const expired = item.expires_at !== null && item.expires_at <= Date.now();
         const stBadge = document.createElement("span");
-        stBadge.className = `badge ${!item.active || expired ? "bad" : "ok"}`;
-        stBadge.textContent = !item.active ? "已停用" : expired ? "已过期" : "启用中";
+        stBadge.className = `badge ${!item.active || expired || (item.max_redemptions && item.redeemed_count >= item.max_redemptions) ? "bad" : "ok"}`;
+        stBadge.textContent = !item.active ? "已停用" : expired ? "已过期" : item.max_redemptions && item.redeemed_count >= item.max_redemptions ? "已用完" : "启用中";
         title.append(stBadge);
 
         const cnyFinal = fmtCents(Math.round((6990 * (100 - item.discount_percent)) / 100), "CNY");
-        const usdFinal = fmtCents(Math.round((990 * (100 - item.discount_percent)) / 100), "USD");
-        const usageText = `已用 ${item.redeemed_count}/${item.max_redemptions == null ? "∞" : item.max_redemptions}`;
+        const usdFinal = fmtCents(Math.round((999 * (100 - item.discount_percent)) / 100), "USD");
+        const usageText = `已用 ${item.redeemed_count}/${item.max_redemptions == null ? "∞" : item.max_redemptions}` +
+          (item.reserved ? ` · 已预留 ${item.reserved}` : "");
         const expText = item.expires_at ? `到期 ${new Date(item.expires_at).toLocaleDateString()}` : "永久有效";
         const sub = document.createElement("div");
         sub.className = "sub";
-        sub.textContent = `${cnyFinal} / ${usdFinal} · ${usageText} · ${expText}${item.note ? ` · ${item.note}` : ""}`;
+        const prices = item.currency === "CNY" ? cnyFinal : item.currency === "USD" ? usdFinal : `${cnyFinal} / ${usdFinal}`;
+        sub.textContent = `${prices} · ${usageText} · ${expText}${item.note ? ` · ${item.note}` : ""}`;
         details.append(title, sub);
 
         const actions = document.createElement("div");
@@ -1295,7 +1297,7 @@
 
         const actions = document.createElement("div");
         actions.className = "row-actions";
-        if (item.status === "pending") {
+        if (item.status === "pending" && item.provider === "manual") {
           const confirmBtn = document.createElement("button");
           confirmBtn.className = "btn primary";
           confirmBtn.type = "button";
@@ -1327,7 +1329,7 @@
             }
           };
           actions.append(confirmBtn, cancelBtn);
-        } else if (item.status === "paid") {
+        } else if (item.status === "paid" && item.provider === "manual") {
           const refundBtn = document.createElement("button");
           refundBtn.className = "btn danger";
           refundBtn.type = "button";

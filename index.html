@@ -1248,7 +1248,7 @@
                 </span>
                 <span class="menu-item-copy">
                   <span class="menu-item-title">Home Pro</span>
-                  <span class="menu-item-desc">¥69.9 / $9.9 年付 · 支持优惠码</span>
+                  <span class="menu-item-desc">¥69.9 / $9.99 年付 · 支持优惠码</span>
                 </span>
               </button>
 
@@ -1683,7 +1683,7 @@
       else editToggle.textContent = editText;
       adminLink.style.display = authState.authenticated && canOpenAdmin() ? "flex" : "none";
       const upgradeProBtn = document.getElementById("upgradeProBtn");
-      if (upgradeProBtn) upgradeProBtn.style.display = authState.authenticated ? "flex" : "none";
+      if (upgradeProBtn) upgradeProBtn.style.display = authState.authenticated && !canOpenAdmin() ? "flex" : "none";
       document.getElementById("dataToolsBtn").style.display = authState.authenticated ? "flex" : "none";
       logoutBtn.style.display = authState.authenticated || hasToken ? "flex" : "none";
       document.body.dataset.editing = authState.authenticated && authState.editMode ? "true" : "false";

@@ -30,7 +30,7 @@
       intro.append(el('strong', access.active ? L('失效链接检测（Pro）', 'Link checker (Pro)') : L('失效链接检测（Pro 专属）', 'Link checker (Pro)')));
       intro.append(el('p', access.active
         ? L('选择最多 10 条书签，点击检测后服务器才会访问所选网址。每天最多新检测 100 条，结果缓存 24 小时。', 'Select up to 10 links. The server contacts them only when you run a check. Up to 100 new checks per day, cached for 24 hours.')
-        : L('失效链接检测为 Pro 专属功能，当前仅开放内测，暂未开放购买。待办、备忘、书签整理与导出导入继续免费。', 'Link checker requires Pro (preview only; purchases are not open yet). Tasks, notes, bookmark organizer and import/export remain free.')));
+        : L('失效链接检测为 Pro 专属功能。待办、备忘、书签整理与导出导入继续免费。', 'Link checker requires Pro. Tasks, notes, bookmark organizer and import/export remain free.')));
       root.append(intro);
       if (!access.active) {
         const list = el('ul', undefined, 'pro-feature-list');

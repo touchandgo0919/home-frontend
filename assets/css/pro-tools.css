@@ -56,6 +56,8 @@
 .billing-orig-price {color:var(--muted);font-size:13.5px}
 .billing-off-pill {padding:2px 8px;border-radius:999px;background:rgba(22,163,163,.16);color:var(--accent-2);font-size:11.5px;font-weight:780}
 .billing-final-price {font-size:22px;font-weight:820;color:var(--accent)}
+.billing-summary small {display:block;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.billing-dialog .billing-cta:disabled {opacity:.55;cursor:not-allowed}
 .billing-dialog .billing-cta {width:100%;padding:11px 16px;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:760;border-radius:9px}
 .billing-manual-box {margin-top:14px;padding:14px 16px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
 .billing-manual-box strong {display:block;margin-bottom:6px}
