@@ -12,7 +12,15 @@
     const symbol = currency === 'USD' ? '$' : '¥';
     return `${symbol}${(Number(cents || 0) / 100).toFixed(2)}`;
   };
-  const fmtDate = ms => (ms ? new Date(ms).toLocaleDateString() : L('永久有效', 'Lifetime'));
+  function accessTitle(entitlement, lifetimeQuote) {
+    if (entitlement.source === 'admin') return L('管理员权益', 'Administrator access');
+    if (!entitlement.active) return lifetimeQuote
+      ? L('兑换永久 Home Pro', 'Redeem lifetime Home Pro')
+      : L('解锁 Home Pro 年付版', 'Unlock Home Pro Annual');
+    if (entitlement.expires_at === null) return L('Home Pro 已生效 · 永久有效', 'Home Pro Active · Lifetime');
+    const date = new Date(entitlement.expires_at).toLocaleDateString();
+    return L(`Home Pro 已生效（到期：${date}）`, `Home Pro Active (Expires: ${date})`);
+  }
   const statusLabel = status => ({
     pending: L('待支付确认', 'Pending'),
     paid: L('已解锁 Pro', 'Paid · Unlocked'),
@@ -132,6 +140,7 @@
         method: 'POST',
         body: JSON.stringify({
           currency, plan,
+          expected_lifetime: Boolean(appliedQuote?.coupon?.lifetime),
           expected_final_amount: appliedQuote?.final_amount ?? plans[currency].base_amount,
           ...(appliedQuote?.coupon?.code ? { coupon_code: appliedQuote.coupon.code } : {}),
         }),
@@ -145,7 +154,9 @@
         appliedQuote = null;
         couponDraft = '';
         await loadAll();
-        status.textContent = L('兑换成功！Home Pro 权益已立即解锁（有效期 365 天）。', 'Redeemed! Home Pro is now unlocked for 365 days.');
+        status.textContent = res.entitlement.expires_at === null
+          ? L('兑换成功！Home Pro 永久有效。', 'Redeemed! You now have lifetime Home Pro access.')
+          : L('兑换成功！Home Pro 权益已立即解锁（有效期 365 天）。', 'Redeemed! Home Pro is now unlocked for 365 days.');
         return;
       }
       await loadAll();
@@ -170,13 +181,14 @@
       const finalAmount = quoteMatches ? appliedQuote.final_amount : baseAmount;
       const discountPercent = quoteMatches ? appliedQuote.discount_percent : 0;
 
+      const lifetimeQuote = quoteMatches && appliedQuote.coupon.lifetime;
       // 1. Entitlement & Benefits header
       const hero = el('div', null, { className: 'pro-intro billing-hero' });
       hero.append(
-        el('strong', entitlement.active
-          ? entitlement.source === 'admin' ? L('管理员权益', 'Administrator access') : L(`Home Pro 已生效（到期：${fmtDate(entitlement.expires_at)}）`, `Home Pro Active (Expires: ${fmtDate(entitlement.expires_at)})`)
-          : L('解锁 Home Pro 年付版', 'Unlock Home Pro Annual')),
-        el('p', entitlement.active
+        el('strong', accessTitle(entitlement, lifetimeQuote)),
+        el('p', lifetimeQuote
+          ? L('兑换后即可永久使用 BlueLock、失效链接检测和 35 天自动备份。', 'Get lifetime access to BlueLock, Link Checker and 35-day Automatic Backups.')
+          : entitlement.active
           ? L('你已拥有全部 Pro 权益：BlueLock 蓝牙离身锁屏、失效链接检测与 35 天自动备份。',
               'You have full Pro access: BlueLock, Link Checker, and 35-day Automatic Backups.')
           : L('一次开通，全年畅用全部 Pro 工具：BlueLock 蓝牙离身锁屏、失效链接检测、35 天自动备份与恢复。待办、备忘、书签整理与插件持续免费。',
@@ -277,7 +289,9 @@
       cta.disabled = Boolean(couponDraft.trim() && !quoteMatches) || unavailable;
       if (unavailable) cta.textContent = L('美元支付暂不可用', 'USD checkout unavailable');
       if (finalAmount === 0) {
-        summary.append(el('small', L('免费兑换 365 天，无需付款，不自动续费。', '365 days free. No payment or automatic renewal.')));
+        summary.append(el('small', lifetimeQuote
+          ? L('免费兑换永久 Pro，无需付款，不自动续费。', 'Free lifetime Pro. No payment or automatic renewal.')
+          : L('免费兑换 365 天，无需付款，不自动续费。', '365 days free. No payment or automatic renewal.')));
       } else if (plan === 'pro_pass') {
         summary.append(el('small', L('一次付清，可用 365 天。支付宝等付款方式及人民币金额以收银台为准。',
           'Pay once for 365 days. Available methods, including Alipay, and local prices are shown at checkout.')));

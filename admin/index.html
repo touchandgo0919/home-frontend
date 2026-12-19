@@ -405,7 +405,7 @@
           <h2>Pro 优惠码管理（5%–100% OFF · 步长 5%）</h2>
           <span id="couponCount" class="count">0 个优惠码</span>
         </div>
-        <p class="panel-note">一次性年卡与自动续费订阅均为 $9.99。可创建 5%–100% OFF 优惠码（每次调整 5%）；100% OFF 优惠码可供用户免费兑换并立即自动解锁 Pro 365 天。</p>
+        <p class="panel-note">一次性年卡与自动续费订阅均为 $9.99。全免码默认开通 365 天，也可选择永久 Pro。兑换截止日只限制兑换时间。</p>
         <form id="couponForm" class="form">
           <input type="hidden" name="id">
           <label class="field span-4">
@@ -433,8 +433,15 @@
             <input name="max_redemptions" type="number" min="1" max="1000000" placeholder="不限">
           </label>
           <label class="field span-3">
-            <span>过期日期（留空永久）</span>
+            <span>兑换截止日（留空不限）</span>
             <input name="expires_date" type="date">
+          </label>
+          <label class="field span-3">
+            <span>全免码权益期限</span>
+            <select name="lifetime" disabled>
+              <option value="0">365 天</option>
+              <option value="1">永久有效</option>
+            </select>
           </label>
           <label class="field span-3">
             <span>状态</span>
@@ -1109,8 +1116,12 @@
       discountRange.value = String(clamped);
       discountSelect.value = String(clamped);
       const usdFinal = Math.round((999 * (100 - clamped)) / 100);
-      const suffix = clamped === 100 ? "（免费兑换 · 立即自动解锁 365 天 Pro）" : "";
-      discountPreview.textContent = `年卡或订阅首年（${clamped}% OFF） $9.99 → ${fmtCents(usdFinal, "USD")}${suffix}`;
+      const duration = couponForm.elements.lifetime;
+      duration.disabled = clamped !== 100;
+      if (duration.disabled) duration.value = "0";
+      discountPreview.textContent = clamped === 100
+        ? (duration.value === "1" ? "免费兑换 · 永久 Pro" : "免费兑换 · 365 天 Pro")
+        : `年卡或订阅首年（${clamped}% OFF） $9.99 → ${fmtCents(usdFinal, "USD")}`;
     }
 
     function generateCouponCode() {
@@ -1140,6 +1151,7 @@
       couponForm.elements.active.value = item.active ? "1" : "0";
       couponForm.elements.note.value = item.note || "";
       document.getElementById("saveCouponBtn").textContent = "保存修改";
+      couponForm.elements.lifetime.value = item.lifetime ? "1" : "0";
       syncDiscount(item.discount_percent);
       couponForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -1182,10 +1194,11 @@
         const usdFinal = fmtCents(Math.round((999 * (100 - item.discount_percent)) / 100), "USD");
         const usageText = `已用 ${item.redeemed_count}/${item.max_redemptions == null ? "∞" : item.max_redemptions}` +
           (item.reserved ? ` · 已预留 ${item.reserved}` : "");
-        const expText = item.expires_at ? `到期 ${new Date(item.expires_at).toLocaleDateString()}` : "永久有效";
+        const expText = item.expires_at ? `兑换截止 ${new Date(item.expires_at).toLocaleDateString()}` : "兑换不限期";
         const sub = document.createElement("div");
         sub.className = "sub";
-        const prices = item.currency === "CNY" ? "旧人民币优惠码" : usdFinal;
+        const prices = item.discount_percent === 100 ? (item.lifetime ? "永久 Pro" : "365 天 Pro")
+          : item.currency === "CNY" ? "旧人民币优惠码" : usdFinal;
         sub.textContent = `${prices} · ${usageText} · ${expText}${item.note ? ` · ${item.note}` : ""}`;
         details.append(title, sub);
 
@@ -1353,6 +1366,7 @@
       }
     }
 
+    couponForm.elements.lifetime.addEventListener("change", () => syncDiscount(discountSelect.value));
     discountRange.addEventListener("input", () => syncDiscount(discountRange.value));
     discountSelect.addEventListener("change", () => syncDiscount(discountSelect.value));
     document.getElementById("discountMinusBtn").addEventListener("click", () => syncDiscount(Number(discountRange.value) - 5));
@@ -1371,6 +1385,7 @@
       const payload = {
         code: couponForm.elements.code.value.trim().toUpperCase(),
         discount_percent: Number(discountSelect.value),
+        lifetime: couponForm.elements.lifetime.value === "1",
         currency: couponForm.elements.currency.value,
         max_redemptions: maxRaw ? Number(maxRaw) : null,
         expires_at: expRaw ? new Date(`${expRaw}T23:59:59`).getTime() : null,
