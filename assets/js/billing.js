@@ -24,7 +24,6 @@
   const statusLabel = status => ({
     pending: L('待支付确认', 'Pending'),
     paid: L('已解锁 Pro', 'Paid · Unlocked'),
-    refunded: L('已退款', 'Refunded'),
   }[status] || status);
 
   function open(options = {}) {
@@ -340,7 +339,7 @@
 
       // 6. Order History
       const visibleOrders = orders
-        .filter(({ status }) => status !== 'canceled' && status !== 'expired')
+        .filter(({ status }) => status === 'paid' || status === 'pending')
         .slice(0, 8);
       if (visibleOrders.length) {
         const historyHead = el('h3', L('我的 Pro 订单', 'My Pro Orders'), { className: 'billing-section-title' });
