@@ -36,17 +36,18 @@
     dialog.showModal();
 
     let busy = false;
-    let currency = 'USD';
-    let plans = { USD: { base_amount: 999, duration_days: 365 }, CNY: { base_amount: 6990, duration_days: 365 } };
-    let stripeEnabled = false;
+    const currency = 'USD';
+    let plan = 'pro_pass';
+    let plans, serverOffset = 0, countdown;
     let creemEnabled = false;
+    dialog.addEventListener('close', () => clearInterval(countdown), { once: true });
     let attempts = 0;
     const isCurrent = () => dialog.open && dialog.contains(body);
     let entitlement = { active: false, plan: 'free', expires_at: null };
     let orders = [];
     let appliedQuote = null;
     let couponDraft = '';
-    let activePendingOrder = null;
+
 
     async function run(fn) {
       if (busy) return;
@@ -58,6 +59,10 @@
         await fn();
       } catch (error) {
         const messages = {
+          '暂时无法撤回折扣，请刷新订单后重试。': 'Could not withdraw the discount. Refresh the order and retry.',
+          '订单状态已变化，请刷新。': 'Order status changed. Please refresh.',
+          '正在生成付款链接，请稍后再试。': 'Checkout is being prepared. Try again shortly.',
+          '已有待支付订单，请先处理或等待订单过期。': 'A pending order already exists. Refresh to view it.',
           '优惠码不存在。': 'Coupon not found.',
           '该优惠码已停用。': 'This coupon is disabled.',
           '该优惠码已过期。': 'This coupon has expired.',
@@ -83,9 +88,9 @@
         window.homeApp.api('billing/orders'),
       ]);
       if (!isCurrent()) return;
-      creemEnabled = Boolean(planRes.creem_enabled);
+      creemEnabled = Boolean(planRes.creem_enabled && planRes.pass_enabled);
       plans = planRes.plans || plans;
-      stripeEnabled = Boolean(planRes.stripe_enabled);
+      serverOffset = (orderRes.server_time || Date.now()) - Date.now();
       entitlement = orderRes.entitlement || planRes.entitlement || entitlement;
       orders = orderRes.data || [];
       if (options.highlightOrderId) {
@@ -126,7 +131,7 @@
       const res = await window.homeApp.api('billing/checkout', {
         method: 'POST',
         body: JSON.stringify({
-          currency,
+          currency, plan,
           expected_final_amount: appliedQuote?.final_amount ?? plans[currency].base_amount,
           ...(appliedQuote?.coupon?.code ? { coupon_code: appliedQuote.coupon.code } : {}),
         }),
@@ -139,22 +144,28 @@
       if (res.unlocked) {
         appliedQuote = null;
         couponDraft = '';
-        activePendingOrder = null;
         await loadAll();
         status.textContent = L('兑换成功！Home Pro 权益已立即解锁（有效期 365 天）。', 'Redeemed! Home Pro is now unlocked for 365 days.');
         return;
       }
-      activePendingOrder = res.order;
       await loadAll();
-      status.textContent = L(
-        `订单 ${res.order.id} 已创建，请按下方指引完成支付后即可解锁 Pro。`,
-        `Order ${res.order.id} created. Complete payment below to unlock Pro.`
-      );
+    }
+
+    function cancelOrder(order) {
+      run(async () => {
+        await window.homeApp.api('billing/orders/' + order.id + '/cancel', { method: 'POST', body: '{}' });
+        options.highlightOrderId = '';
+        appliedQuote = null;
+        couponDraft = '';
+        await loadAll();
+        status.textContent = L('订单已取消。请勿继续使用旧的付款链接。', 'Order canceled. Do not use the old checkout link.');
+      });
     }
 
     function render() {
+      clearInterval(countdown);
       body.replaceChildren();
-      const baseAmount = plans[currency]?.base_amount ?? (currency === 'USD' ? 999 : 6990);
+      const baseAmount = plans.USD.base_amount;
       const quoteMatches = appliedQuote?.currency === currency && appliedQuote.coupon?.code === couponDraft.trim();
       const finalAmount = quoteMatches ? appliedQuote.final_amount : baseAmount;
       const discountPercent = quoteMatches ? appliedQuote.discount_percent : 0;
@@ -177,34 +188,30 @@
         hero.append(el('p', L('管理员免费使用全部 Pro 功能。', 'Pro is included for administrators.')));
         return;
       }
-      if (entitlement.source === 'creem') {
-        hero.append(el('p', L('如需取消自动续费，请使用 Creem 收据邮件中的订阅管理链接。', 'Manage auto-renewal from your Creem receipt email.')));
+      if (orders.some(o => o.provider === 'creem' && o.plan === 'pro_annual' && o.status === 'paid')) {
+        hero.append(el('p', L('使用付款邮箱登录 Creem，可管理或取消自动续费。', 'Use your payment email to manage or cancel renewals in Creem.')),
+          btn(L('管理订阅 ↗', 'Manage subscription ↗'), () => window.open('https://creem.io/portal/login', '_blank', 'noopener,noreferrer')));
+      } else if (entitlement.source === 'creem') {
+        hero.append(el('p', L('年卡到期后可重新购买，不会自动扣款。', 'Your pass does not renew automatically. Buy again after it expires.')));
       }
       const awaiting = orders.find(o => o.status === 'pending' && o.provider === 'creem');
       const canBuy = !entitlement.active && !awaiting;
       const planRow = el('div', null, { className: 'billing-plans' });
-      for (const [code, label, priceText, sub] of [
-        ['USD', L('美元年付', 'Annual (USD)'), fmtMoney(plans.USD.base_amount, 'USD'), creemEnabled ? 'Creem' : 'USD'],
-        ['CNY', L('人民币年付', 'Annual (CNY)'), fmtMoney(plans.CNY.base_amount, 'CNY'), L('人工确认', 'Manual payment')],
+      for (const [code, label, sub] of [
+        ['pro_pass', L('一次性年卡', 'One-time pass'), L('365 天 · 不自动续费', '365 days · No renewal')],
+        ['pro_annual', L('自动续费', 'Annual subscription'), L('每年扣款一次', 'Renews annually')],
       ]) {
-        const card = el('button', null, {
-          type: 'button',
-          className: `billing-plan-card${currency === code ? ' active' : ''}`,
-          onclick: () => {
-            if (currency === code) return;
-            currency = code;
-            if (couponDraft) run(() => applyCoupon(couponDraft));
-            else { appliedQuote = null; render(); }
-          },
-        });
-        card.append(
-          el('span', label, { className: 'billing-plan-label' }),
-          el('strong', priceText, { className: 'billing-plan-price' }),
-          el('small', sub)
-        );
+        const card = btn('', () => {
+          if (plan === code) return;
+          plan = code;
+          render();
+        }, 'billing-plan-card' + (plan === code ? ' active' : ''));
+        card.setAttribute('aria-pressed', String(plan === code));
+        card.append(el('span', label, { className: 'billing-plan-label' }),
+          el('strong', fmtMoney(baseAmount, currency), { className: 'billing-plan-price' }), el('small', sub));
         planRow.append(card);
       }
-      if (canBuy) body.append(planRow);
+      if (canBuy && finalAmount > 0) body.append(planRow);
 
       // 3. Coupon Code Input
       const couponBox = el('form', null, { className: 'billing-coupon-row' });
@@ -250,7 +257,7 @@
       // 4. Price Summary + Checkout CTA
       const summary = el('div', null, { className: 'billing-summary' });
       const priceLine = el('div', null, { className: 'billing-summary-row' });
-      priceLine.append(el('span', L('首年金额', 'First year')));
+      priceLine.append(el('span', plan === 'pro_pass' || !finalAmount ? L('应付金额', 'Total') : L('首年金额', 'First year')));
       const amountWrap = el('span', null, { className: 'billing-amount-wrap' });
       if (discountPercent > 0) {
         amountWrap.append(
@@ -264,16 +271,17 @@
 
       const ctaText = finalAmount === 0
         ? L('免费兑换并立即解锁 Pro', 'Redeem for Free & Unlock Pro Now')
-        : creemEnabled && currency === 'USD'
-          ? L('前往 Creem 结账', 'Continue to Creem')
-        : stripeEnabled
-          ? L(`立即支付 ${fmtMoney(finalAmount, currency)} 并解锁 Pro`, `Pay ${fmtMoney(finalAmount, currency)} & Unlock Pro`)
-          : L(`生成订单（${fmtMoney(finalAmount, currency)}）`, `Create Order (${fmtMoney(finalAmount, currency)})`);
+        : L('前往 Creem 结账', 'Continue to Creem');
       const cta = btn(ctaText, () => run(checkout), 'billing-cta');
-      const unavailable = finalAmount > 0 && currency === 'USD' && !creemEnabled && !stripeEnabled;
+      const unavailable = finalAmount > 0 && !creemEnabled;
       cta.disabled = Boolean(couponDraft.trim() && !quoteMatches) || unavailable;
       if (unavailable) cta.textContent = L('美元支付暂不可用', 'USD checkout unavailable');
-      if (creemEnabled && currency === 'USD' && finalAmount > 0) {
+      if (finalAmount === 0) {
+        summary.append(el('small', L('免费兑换 365 天，无需付款，不自动续费。', '365 days free. No payment or automatic renewal.')));
+      } else if (plan === 'pro_pass') {
+        summary.append(el('small', L('一次付清，可用 365 天。支付宝等付款方式及人民币金额以收银台为准。',
+          'Pay once for 365 days. Available methods, including Alipay, and local prices are shown at checkout.')));
+      } else {
         summary.append(el('small', L(
           '每年自动续费 ' + fmtMoney(baseAmount, currency) + '，优惠仅限首年。可在 Creem 取消续费。',
           'Renews at ' + fmtMoney(baseAmount, currency) + '/year. Discounts apply to year one. Cancel via Creem.'
@@ -281,44 +289,41 @@
       }
       summary.append(cta);
       if (canBuy) body.append(summary);
-      if (awaiting && !entitlement.active) {
+      if (awaiting) {
         const guide = el('div', null, { className: 'billing-manual-box' });
-        guide.append(el('strong', L('等待 Creem 确认付款', 'Awaiting Creem payment')),
-          el('p', L('订单预留至 ', 'Reserved until ') + new Date(awaiting.reserved_until).toLocaleString()),
-          el('p', L('首年 ', 'First year ') + fmtMoney(awaiting.final_amount,'USD') +
-            L('，之后每年自动续费 $9.99，可在 Creem 取消。', ', then $9.99/year. Cancel via Creem.')),
-          btn(L('刷新状态', 'Refresh'), () => run(loadAll)),
-          btn(L('继续结账', 'Resume checkout'), () => run(async () => {
-            const res = await window.homeApp.api('billing/orders/' + awaiting.id);
-            if (isCurrent() && res.order.checkout_url) window.location.href = res.order.checkout_url;
-            else await loadAll();
-          })));
+        const timer = el('p', '');
+        const resume = btn(L('继续结账', 'Resume checkout'), () => run(async () => {
+          const res = await window.homeApp.api('billing/orders/' + awaiting.id);
+          if (isCurrent() && res.order.checkout_url) window.location.href = res.order.checkout_url;
+          else await loadAll();
+        }));
+        const warning = el('p', L('请关闭旧收银台。已付款请先刷新，取消订单不会退款或停止已生效的续费。',
+          'Close the old checkout. If you paid, refresh first. This will not refund a payment or stop an active subscription.'), { hidden: true });
+        const refresh = btn(L('刷新状态', 'Refresh'), () => run(loadAll));
+        const cancel = btn(L('取消订单', 'Cancel order'), () => {
+          warning.hidden = false;
+          actions.replaceChildren(btn(L('返回', 'Back'), render), refresh, confirmCancel);
+          confirmCancel.focus();
+        });
+        const confirmCancel = btn(L('确认取消', 'Confirm cancellation'), () => cancelOrder(awaiting));
+        const actions = el('div', null, { className: 'billing-guide-actions' });
+        actions.append(resume, refresh, cancel);
+        guide.append(el('strong', L('待支付 · ', 'Pending · ') + fmtMoney(awaiting.final_amount, 'USD')),
+          el('p', awaiting.plan === 'pro_pass' ? L('一次性年卡 · 365 天，不自动续费', '365-day pass · No renewal')
+            : L('年订阅，之后每年自动续费 $9.99。', 'Subscription renews at $9.99/year.')),
+          timer, warning, actions);
         body.append(guide);
-      }
-
-      // 5. Pending Manual Order Payment Guide
-      const pendingOrder = activePendingOrder || orders.find(o => o.status === 'pending' && o.provider === 'manual');
-      if (pendingOrder && pendingOrder.status === 'pending' && pendingOrder.provider === 'manual') {
-        const guide = el('div', null, { className: 'billing-manual-box' });
-        guide.append(
-          el('strong', L(`待支付订单：${pendingOrder.id}`, `Pending Order: ${pendingOrder.id}`)),
-          el('p', L(
-            `应付金额：${fmtMoney(pendingOrder.final_amount, pendingOrder.currency)}${pendingOrder.coupon_code ? `（已用优惠码 ${pendingOrder.coupon_code}，${pendingOrder.discount_percent}% OFF）` : ''}。转账或付款时请备注订单号「${pendingOrder.id}」，管理员核对收款后点击确认即可自动为你解锁 365 天 Pro 权益。`,
-            `Amount due: ${fmtMoney(pendingOrder.final_amount, pendingOrder.currency)}${pendingOrder.coupon_code ? ` (coupon ${pendingOrder.coupon_code}, ${pendingOrder.discount_percent}% OFF)` : ''}. Include order ID "${pendingOrder.id}" in your payment note; once confirmed, Pro unlocks automatically for 365 days.`
-          ))
-        );
-        const guideBtns = el('div', null, { className: 'billing-guide-actions' });
-        guideBtns.append(
-          btn(L('刷新解锁状态', 'Refresh unlock status'), () => run(loadAll)),
-          btn(L('取消此订单', 'Cancel order'), () => run(async () => {
-            await window.homeApp.api(`billing/orders/${pendingOrder.id}/cancel`, { method: 'POST', body: '{}' });
-            activePendingOrder = null;
-            await loadAll();
-            status.textContent = L('订单已取消。', 'Order canceled.');
-          }))
-        );
-        guide.append(guideBtns);
-        body.append(guide);
+        const tick = () => {
+          const left = Math.max(0, Math.ceil((awaiting.reserved_until - Date.now() - serverOffset) / 1000));
+          const time = [Math.floor(left / 60), left % 60].map(n => String(n).padStart(2, '0')).join(':');
+          timer.textContent = L('剩余付款时间 ', 'Time remaining ') + time;
+          if (!left) {
+            resume.disabled = cancel.disabled = confirmCancel.disabled = true;
+            if (!busy) { clearInterval(countdown); run(loadAll); }
+          }
+        };
+        countdown = setInterval(tick, 1000);
+        tick();
       }
 
       // 6. Order History
@@ -328,17 +333,15 @@
         const list = el('div', null, { className: 'billing-orders' });
         for (const item of orders.slice(0, 8)) {
           const row = el('div', null, { className: 'data-row' });
-          const label = `${item.id} · ${fmtMoney(item.final_amount, item.currency)}${item.coupon_code ? ` (${item.coupon_code} -${item.discount_percent}%)` : ''}`;
+          const type = item.provider === 'coupon' ? L('兑换', 'Voucher') : item.provider === 'creem'
+            ? item.plan === 'pro_pass' ? L('年卡', 'Pass') : L('年订阅', 'Subscription') : item.provider;
+          const label = `${type} · ${item.id} · ${fmtMoney(item.final_amount, item.currency)}${item.coupon_code ? ` (${item.coupon_code} -${item.discount_percent}%)` : ''}`;
           row.append(
             el('span', label),
             el('small', `${statusLabel(item.status)} · ${new Date(item.created_at).toLocaleDateString()}`)
           );
           if (item.status === 'pending' && item.provider === 'manual') {
-            row.append(btn(L('取消', 'Cancel'), () => run(async () => {
-              await window.homeApp.api(`billing/orders/${item.id}/cancel`, { method: 'POST', body: '{}' });
-              if (activePendingOrder?.id === item.id) activePendingOrder = null;
-              await loadAll();
-            })));
+            row.append(btn(L('取消', 'Cancel'), () => cancelOrder(item)));
           }
           list.append(row);
         }
@@ -346,6 +349,11 @@
       }
     }
 
+    const onPageShow = event => {
+      if (event.persisted && isCurrent()) run(loadAll);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    dialog.addEventListener('close', () => window.removeEventListener('pageshow', onPageShow), { once: true });
     run(loadAll);
   }
 
