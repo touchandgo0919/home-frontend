@@ -338,9 +338,10 @@
       }
 
       // 6. Order History
-      const visibleOrders = orders
-        .filter(({ status }) => status === 'paid' || status === 'pending')
-        .slice(0, 8);
+      const visibleOrders = [
+        ...orders.filter(order => order.status === 'pending'),
+        ...orders.filter(order => order.status === 'paid'),
+      ].slice(0, 8);
       if (visibleOrders.length) {
         const historyHead = el('h3', L('我的 Pro 订单', 'My Pro Orders'), { className: 'billing-section-title' });
         body.append(historyHead);
