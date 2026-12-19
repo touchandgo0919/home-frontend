@@ -1610,7 +1610,8 @@
 
     async function fetchWithTimeout(url, options = {}) {
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), requestTimeoutMs);
+      const timeoutMs = url === apiUrl("billing/checkout") ? 28000 : requestTimeoutMs;
+      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
       try {
         return await fetch(url, { ...options, signal: controller.signal });
       } catch (error) {
